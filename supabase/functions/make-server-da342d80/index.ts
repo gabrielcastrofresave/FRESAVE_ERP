@@ -347,6 +347,60 @@ app.put(`${BASE}/users/:id/password`, async (c: any) => {
   }
 });
 
+// Muda o email na tabela users e no Authentication. Não apaga nada.
+app.put(`${BASE}/users/:id/email`, async (c: any) => {
+  try {
+    const me = await getCurrentUser(c);
+    if (!me) return c.json({ error: "Não autenticado" }, 401);
+    if (me.role !== "administrador") return c.json({ error: "Sem permissão" }, 403);
+
+    const id = c.req.param("id");
+    const novo = cleanEmail((await c.req.json()).email);
+    if (novo && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(novo)) {
+      return c.json({ error: "Email inválido" }, 400);
+    }
+
+    const sb = admin();
+    const { data: user } = await sb.from("users").select("*").eq("id", id).maybeSingle();
+    if (!user) return c.json({ error: "Utilizador não encontrado" }, 404);
+
+    if (novo) {
+      const { data: outro } = await sb
+        .from("users")
+        .select("id, nome")
+        .ilike("email", novo)
+        .neq("id", id)
+        .maybeSingle();
+      if (outro) return c.json({ error: `Este email já é usado por ${outro.nome}` }, 409);
+    }
+
+    // Primeiro o Authentication: se falhar, a tabela fica como estava
+    if (user.auth_user_id) {
+      const { data } = await sb.auth.admin.getUserById(user.auth_user_id);
+      if (data?.user) {
+        const emailAuth = authEmailFor({ ...user, email: novo });
+        if (cleanEmail(data.user.email) !== emailAuth) {
+          const { error } = await sb.auth.admin.updateUserById(user.auth_user_id, {
+            email: emailAuth,
+            email_confirm: true,
+          } as any);
+          if (error) {
+            return c.json({ error: `Não foi possível mudar no Authentication: ${error.message}` }, 409);
+          }
+        }
+      }
+    }
+
+    const { error: upErr } = await sb.from("users").update({ email: novo || null }).eq("id", id);
+    if (upErr) return c.json({ error: upErr.message }, 400);
+
+    return c.json({ success: true, email: novo || null });
+  } catch (error) {
+    console.error("Erro a mudar email:", error);
+    return c.json({ error: "Falha a mudar email" }, 500);
+  }
+});
+
 // Passa para o Authentication todos os que ainda não estão. Pode correr várias vezes.
 app.post(`${BASE}/admin/auth-sync`, async (c: any) => {
   try {

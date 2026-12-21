@@ -91,6 +91,16 @@ export function UsersPage() {
 
     try {
       if (editingUser) {
+        // Email primeiro: se falhar (ex.: já usado), nada mais é gravado
+        if (
+          formData.email.trim().toLowerCase() !==
+          (editingUser.email || "").trim().toLowerCase()
+        ) {
+          await usersAPI.updateEmail(
+            editingUser.id,
+            formData.email.trim(),
+          );
+        }
         await authAPI.updateUser(editingUser.id, {
           nome: formData.nome,
           numero: formData.numero,
@@ -147,7 +157,7 @@ export function UsersPage() {
     setEditingUser(user);
     setFormData({
       nome: user.nome,
-      email: user.email,
+      email: user.email || "",
       senha: "",
       numero: user.numero || "",
       nome_contabilidade: user.nome_contabilidade || "",
@@ -316,7 +326,7 @@ export function UsersPage() {
                           })
                         }
                         placeholder="email@exemplo.com"
-                        disabled={isLoading || !!editingUser}
+                        disabled={isLoading}
                       />
                     </div>
                     <div className="space-y-2">

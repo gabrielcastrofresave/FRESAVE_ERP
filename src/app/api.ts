@@ -130,6 +130,13 @@ export const authAPI = {
 
 // Users API
 export const usersAPI = {
+  // Muda o email na tabela users e no Supabase Authentication
+  updateEmail: (userId: string, email: string) =>
+    callApi(`/users/${userId}/email`, {
+      method: "PUT",
+      body: JSON.stringify({ email }),
+    }),
+
   // Muda a senha no Supabase Authentication (pela edge function)
   updatePassword: (userId: string, newPassword: string) =>
     callApi(`/users/${userId}/password`, {
