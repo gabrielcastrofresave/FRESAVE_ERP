@@ -1,4 +1,5 @@
 import image_logo_2 from "./logo.png";
+import image_fundo from "@/imports/login-fundo.jpg";
 import { ReactNode, useState } from "react";
 import { useApp } from "../AppContext";
 import { NotificationCenter } from "./NotificationCenter";
@@ -487,10 +488,20 @@ export function Layout({
   }
 
   return (
-    <div className="min-h-screen bg-background flex">
+    <div className="app-shell relative isolate min-h-screen flex">
+      {/* Fundo: a mesma fotografia do login, muito desfocada */}
+      <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden" aria-hidden="true">
+        <img
+          src={image_fundo}
+          alt=""
+          className="h-full w-full scale-110 object-cover blur-2xl"
+        />
+        <div className="absolute inset-0 bg-[#f2f2f7]/80 dark:bg-black/75" />
+      </div>
+
       {/* Desktop sidebar */}
       <aside
-        className="hidden lg:flex lg:flex-col w-64 xl:w-72 sticky top-0 h-screen flex-shrink-0"
+        className="hidden lg:flex lg:flex-col w-64 xl:w-72 sticky top-0 h-screen flex-shrink-0 border-r border-white/10 backdrop-blur-2xl backdrop-saturate-150"
         style={{ background: "var(--sidebar)" }}
       >
         <SidebarContent dark />
@@ -503,8 +514,7 @@ export function Layout({
           onClick={() => setIsSidebarOpen(false)}
         >
           <aside
-            className="w-72 h-full flex flex-col overflow-hidden"
-            style={{ background: "var(--sidebar)" }}
+            className="w-72 h-full flex flex-col overflow-hidden border-r border-white/10 bg-black/70 backdrop-blur-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex justify-end p-3 flex-shrink-0">
@@ -523,7 +533,7 @@ export function Layout({
       {/* Main content */}
       <div className="flex-1 flex flex-col min-h-screen overflow-x-hidden">
         {/* Desktop topbar */}
-        <header className="hidden lg:flex bg-card border-b border-border px-6 py-3 items-center justify-between gap-4 sticky top-0 z-40">
+        <header className="hidden lg:flex bg-card backdrop-blur-2xl border-b border-border px-6 py-3 items-center justify-between gap-4 sticky top-0 z-40">
           <div className="flex items-center gap-2">
             <div className="w-2 h-2 rounded-full bg-green-500" />
             <span className="text-sm text-muted-foreground">
@@ -542,7 +552,7 @@ export function Layout({
         </header>
 
         {/* Mobile topbar */}
-        <header className="lg:hidden bg-card border-b border-border px-4 py-3 flex items-center justify-between sticky top-0 z-40">
+        <header className="lg:hidden bg-card backdrop-blur-2xl border-b border-border px-4 py-3 flex items-center justify-between sticky top-0 z-40">
           <button
             onClick={() => setIsSidebarOpen(true)}
             className="p-2 -ml-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"

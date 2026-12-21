@@ -1,0 +1,79 @@
+/* ============================================================
+   Estilo "vidro" (iOS) para toda a app, igual ao ecrã de login.
+   Só se aplica dentro de .app-shell (o login não é afetado).
+   Fica fora das @layer do Tailwind para ganhar às classes das páginas.
+   ============================================================ */
+
+/* ---------- Modo claro ---------- */
+html:not(.dark) .app-shell .bg-white {
+  background-color: rgb(255 255 255 / 0.72);
+  -webkit-backdrop-filter: blur(24px) saturate(170%);
+  backdrop-filter: blur(24px) saturate(170%);
+}
+html:not(.dark) .app-shell :is(.bg-zinc-50, .bg-gray-50, .bg-slate-50) {
+  background-color: rgb(255 255 255 / 0.45);
+}
+html:not(.dark) .app-shell :is(.bg-zinc-100, .bg-slate-100) {
+  background-color: rgb(0 0 0 / 0.05);
+}
+html:not(.dark) .app-shell :is(.border-zinc-200, .border-gray-200, .border-slate-200) {
+  border-color: rgb(0 0 0 / 0.08);
+}
+html:not(.dark) .app-shell .border-zinc-100 {
+  border-color: rgb(0 0 0 / 0.05);
+}
+
+/* ---------- Modo escuro ---------- */
+.dark .app-shell :is(.dark\:bg-zinc-900, .dark\:bg-zinc-950) {
+  background-color: rgb(255 255 255 / 0.06);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  backdrop-filter: blur(24px) saturate(160%);
+}
+.dark .app-shell :is(.dark\:bg-zinc-800, .dark\:bg-gray-800) {
+  background-color: rgb(255 255 255 / 0.08);
+}
+.dark .app-shell :is(.dark\:bg-zinc-800\/50, .dark\:bg-zinc-800\/40, .dark\:bg-zinc-900\/40) {
+  background-color: rgb(255 255 255 / 0.04);
+}
+.dark .app-shell .dark\:bg-zinc-700 {
+  background-color: rgb(255 255 255 / 0.12);
+}
+.dark .app-shell :is(.dark\:border-zinc-800, .dark\:border-gray-700) {
+  border-color: rgb(255 255 255 / 0.08);
+}
+.dark .app-shell :is(.dark\:border-zinc-700, .dark\:border-zinc-600) {
+  border-color: rgb(255 255 255 / 0.12);
+}
+
+/* Cartões e cabeçalhos com bg-card ficam de vidro */
+.app-shell .bg-card {
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  backdrop-filter: blur(24px) saturate(160%);
+}
+
+/* Listas das caixas de seleção nativas: fundo sólido para se lerem */
+.dark option,
+.dark optgroup {
+  background-color: #1c1c1e;
+  color: #f4f4f5;
+}
+
+/* Diálogos e menus: sólidos e desfocados, como as folhas do iOS */
+[data-radix-dialog-content],
+[data-slot="dialog-content"],
+[data-slot="popover-content"],
+[data-slot="dropdown-menu-content"],
+[data-slot="select-content"] {
+  -webkit-backdrop-filter: blur(30px) saturate(180%);
+  backdrop-filter: blur(30px) saturate(180%);
+}
+
+/* Barras de deslocamento discretas */
+.app-shell ::-webkit-scrollbar { width: 10px; height: 10px; }
+.app-shell ::-webkit-scrollbar-thumb {
+  background-color: rgb(127 127 127 / 0.35);
+  border-radius: 999px;
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+.app-shell ::-webkit-scrollbar-track { background: transparent; }

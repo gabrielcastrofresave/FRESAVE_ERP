@@ -4,34 +4,34 @@
   --font-size: 15px;
 
   /* ── Light palette ── */
-  --background: #f5f6fa;
-  --foreground: #0f172a;
-  --card: #ffffff;
-  --card-foreground: #0f172a;
-  --popover: #ffffff;
-  --popover-foreground: #0f172a;
+  --background: #f2f2f7;
+  --foreground: #0b0b0f;
+  --card: rgba(255, 255, 255, 0.72);
+  --card-foreground: #0b0b0f;
+  --popover: rgba(255, 255, 255, 0.96);
+  --popover-foreground: #0b0b0f;
 
-  --primary: #1e40af;
+  --primary: #dc2626;
   --primary-foreground: #ffffff;
 
-  --secondary: #e8edf7;
-  --secondary-foreground: #1e3a8a;
+  --secondary: rgba(0, 0, 0, 0.05);
+  --secondary-foreground: #18181b;
 
-  --muted: #eef0f5;
-  --muted-foreground: #64748b;
+  --muted: rgba(0, 0, 0, 0.05);
+  --muted-foreground: #6b6b73;
 
-  --accent: #dbeafe;
-  --accent-foreground: #1e3a8a;
+  --accent: rgba(0, 0, 0, 0.06);
+  --accent-foreground: #18181b;
 
   --destructive: #dc2626;
   --destructive-foreground: #ffffff;
 
-  --border: #e2e8f0;
+  --border: rgba(0, 0, 0, 0.08);
   --input: transparent;
-  --input-background: #f1f4f9;
-  --switch-background: #cbd5e1;
+  --input-background: rgba(255, 255, 255, 0.7);
+  --switch-background: rgba(120, 120, 128, 0.32);
 
-  --ring: #93c5fd;
+  --ring: rgba(220, 38, 38, 0.45);
 
   --chart-1: #3b82f6;
   --chart-2: #10b981;
@@ -39,16 +39,16 @@
   --chart-4: #8b5cf6;
   --chart-5: #ef4444;
 
-  --radius: 0.6rem;
+  --radius: 0.9rem;
 
-  --sidebar: #1e293b;
+  --sidebar: rgba(18, 18, 20, 0.9);
   --sidebar-foreground: #e2e8f0;
-  --sidebar-primary: #3b82f6;
+  --sidebar-primary: #dc2626;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #334155;
+  --sidebar-accent: rgba(255, 255, 255, 0.08);
   --sidebar-accent-foreground: #f1f5f9;
-  --sidebar-border: #334155;
-  --sidebar-ring: #3b82f6;
+  --sidebar-border: rgba(255, 255, 255, 0.1);
+  --sidebar-ring: #dc2626;
 
   /* font weights */
   --font-weight-medium: 500;
@@ -56,25 +56,25 @@
 }
 
 .dark {
-  --background: #09090b;
+  --background: #1c1c1e;
   --foreground: #e4e4e7;
-  --card: #18181b;
+  --card: rgba(255, 255, 255, 0.06);
   --card-foreground: #e4e4e7;
-  --popover: #18181b;
+  --popover: rgba(28, 28, 30, 0.96);
   --popover-foreground: #e4e4e7;
-  --primary: #ef4444;
+  --primary: #dc2626;
   --primary-foreground: #ffffff;
   --secondary: #27272a;
   --secondary-foreground: #e4e4e7;
-  --muted: #27272a;
+  --muted: rgba(255, 255, 255, 0.08);
   --muted-foreground: #a1a1aa;
   --accent: #3f1d1d;
   --accent-foreground: #fca5a5;
   --destructive: #b91c1c;
   --destructive-foreground: #fca5a5;
-  --border: #27272a;
-  --input: #27272a;
-  --input-background: #27272a;
+  --border: rgba(255, 255, 255, 0.1);
+  --input: rgba(255, 255, 255, 0.12);
+  --input-background: rgba(255, 255, 255, 0.07);
   --switch-background: #3f3f46;
   --ring: #ef4444;
   --chart-1: #ef4444;
@@ -82,14 +82,14 @@
   --chart-3: #a1a1aa;
   --chart-4: #fca5a5;
   --chart-5: #71717a;
-  --sidebar: #09090b;
+  --sidebar: rgba(0, 0, 0, 0.45);
   --sidebar-foreground: #a1a1aa;
-  --sidebar-primary: #ef4444;
+  --sidebar-primary: #dc2626;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #27272a;
+  --sidebar-accent: rgba(255, 255, 255, 0.08);
   --sidebar-accent-foreground: #f4f4f5;
-  --sidebar-border: #27272a;
-  --sidebar-ring: #ef4444;
+  --sidebar-border: rgba(255, 255, 255, 0.1);
+  --sidebar-ring: #dc2626;
   --font-weight-medium: 500;
   --font-weight-normal: 400;
 }
@@ -147,11 +147,14 @@
   body {
     @apply bg-background text-foreground;
     font-family:
+      -apple-system,
+      BlinkMacSystemFont,
+      "SF Pro Text",
       "Inter",
       "Plus Jakarta Sans",
       system-ui,
-      -apple-system,
       sans-serif;
+    letter-spacing: -0.006em;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
