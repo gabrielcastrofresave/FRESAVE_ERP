@@ -264,6 +264,8 @@ export function OthersPage() {
 
   // ==================== PERMISSÕES ====================
   const isAdmin = ["administrador", "escritorio", "projeto"].includes(currentUser?.role ?? "");
+  // O cargo "produção" não vê preços (tabela, KPI, CSV e formulário)
+  const showPrices = currentUser?.role !== "producao";
 
   // ==================== FILTRAGEM STOCK ====================
   const activeFiltersCount = [
@@ -432,11 +434,11 @@ export function OthersPage() {
   const exportStock = () =>
     downloadCsv(
       `stock-${new Date().toISOString().split("T")[0]}.csv`,
-      ["Artigo", "Identificação", "Ref. Contab.", "Qtd.", "Unidade", "Preço Unit. (€)", "Stock Mín.", "Data Entrada"],
+      ["Artigo", "Identificação", "Ref. Contab.", "Qtd.", "Unidade", ...(showPrices ? ["Preço Unit. (€)"] : []), "Stock Mín.", "Data Entrada"],
       filteredStock.map((i: any) => [
         i.nome ?? "", i.identificacao ?? "", i.referencia_contabilidade ?? "",
         i.quantidade ?? 0, fmtUnit(i),
-        i.preco_unitario != null ? Number(i.preco_unitario).toFixed(2) : "",
+        ...(showPrices ? [i.preco_unitario != null ? Number(i.preco_unitario).toFixed(2) : ""] : []),
         i.estoque_minimo ?? "", fmtDate(i.data_aquisicao),
       ])
     );
@@ -483,11 +485,13 @@ export function OthersPage() {
       </div>
 
       {/* KPIs */}
-      <div className="grid grid-cols-2 gap-3 border-b border-zinc-200 bg-zinc-50 px-6 py-3 dark:border-zinc-800 dark:bg-zinc-900/50 sm:grid-cols-4">
+      <div className={`grid grid-cols-2 gap-3 border-b border-zinc-200 bg-zinc-50 px-6 py-3 dark:border-zinc-800 dark:bg-zinc-900/50 ${showPrices ? "sm:grid-cols-4" : "sm:grid-cols-3"}`}>
         <KpiCard label="Referências" value={totalRef.toLocaleString("pt-PT")} icon={Package} accent="blue" />
         <KpiCard label="Sem Stock" value={String(semStock)} sub={semStock > 0 ? "esgotados" : "tudo OK"} icon={TrendingDown} accent={semStock > 0 ? "red" : "green"} />
         <KpiCard label="Abaixo do Mínimo" value={String(abaixoMin)} sub={abaixoMin > 0 ? "repor" : "níveis OK"} icon={AlertTriangle} accent={abaixoMin > 0 ? "amber" : "green"} />
-        <KpiCard label="Valor Inventário" value={fmtEuro(valorTotal)} sub="preço × quantidade" icon={Euro} accent="blue" />
+        {showPrices && (
+          <KpiCard label="Valor Inventário" value={fmtEuro(valorTotal)} sub="preço × quantidade" icon={Euro} accent="blue" />
+        )}
       </div>
 
       {/* Tabs */}
@@ -609,10 +613,12 @@ export function OthersPage() {
                 onClick={() => toggleStockSort("quantidade")}>
                 Quantidade <SortIcon active={stockSort.key === "quantidade"} dir={stockSort.dir} />
               </div>
-              <div className="w-28 shrink-0 cursor-pointer select-none px-3 py-2 text-right hover:text-zinc-700 dark:hover:text-zinc-200"
-                onClick={() => toggleStockSort("preco_unitario")}>
-                Preço <SortIcon active={stockSort.key === "preco_unitario"} dir={stockSort.dir} />
-              </div>
+              {showPrices && (
+                <div className="w-28 shrink-0 cursor-pointer select-none px-3 py-2 text-right hover:text-zinc-700 dark:hover:text-zinc-200"
+                  onClick={() => toggleStockSort("preco_unitario")}>
+                  Preço <SortIcon active={stockSort.key === "preco_unitario"} dir={stockSort.dir} />
+                </div>
+              )}
               <div className="w-24 shrink-0 cursor-pointer select-none px-3 py-2 hover:text-zinc-700 dark:hover:text-zinc-200"
                 onClick={() => toggleStockSort("data_aquisicao")}>
                 Entrada <SortIcon active={stockSort.key === "data_aquisicao"} dir={stockSort.dir} />
@@ -670,14 +676,16 @@ export function OthersPage() {
                             <div className="mt-0.5 text-[10px] text-zinc-400">mín: {item.estoque_minimo}</div>
                           )}
                         </div>
-                        <div className="w-28 shrink-0 px-3 text-right text-xs text-zinc-600 dark:text-zinc-300">
-                          {item.preco_unitario != null ? (
-                            <>
-                              <div>{fmtEuro(item.preco_unitario)}</div>
-                              <div className="text-[10px] text-zinc-400">{fmtEuro(Number(item.preco_unitario) * Number(item.quantidade))}</div>
-                            </>
-                          ) : "—"}
-                        </div>
+                        {showPrices && (
+                          <div className="w-28 shrink-0 px-3 text-right text-xs text-zinc-600 dark:text-zinc-300">
+                            {item.preco_unitario != null ? (
+                              <>
+                                <div>{fmtEuro(item.preco_unitario)}</div>
+                                <div className="text-[10px] text-zinc-400">{fmtEuro(Number(item.preco_unitario) * Number(item.quantidade))}</div>
+                              </>
+                            ) : "—"}
+                          </div>
+                        )}
                         <div className="w-24 shrink-0 px-3 text-xs text-zinc-500">{fmtDate(item.data_aquisicao)}</div>
                         <div className="w-32 shrink-0 px-3">
                           <div className="flex items-center justify-end gap-1">
@@ -852,11 +860,13 @@ export function OthersPage() {
                 <Input id="i-min" type="number" min="0" placeholder="0" value={itemData.estoqueMinimo}
                   onChange={(e) => setItemData((d) => ({ ...d, estoqueMinimo: e.target.value }))} />
               </div>
-              <div className="sm:col-span-2 space-y-1.5">
-                <Label htmlFor="i-preco">Preço Unitário (€)</Label>
-                <Input id="i-preco" type="number" min="0" step="0.01" placeholder="0.00" value={itemData.precoUnitario}
-                  onChange={(e) => setItemData((d) => ({ ...d, precoUnitario: e.target.value }))} />
-              </div>
+              {showPrices && (
+                <div className="sm:col-span-2 space-y-1.5">
+                  <Label htmlFor="i-preco">Preço Unitário (€)</Label>
+                  <Input id="i-preco" type="number" min="0" step="0.01" placeholder="0.00" value={itemData.precoUnitario}
+                    onChange={(e) => setItemData((d) => ({ ...d, precoUnitario: e.target.value }))} />
+                </div>
+              )}
             </div>
             <div className="flex justify-end gap-2 border-t pt-3">
               <Button type="button" variant="outline" onClick={() => { setIsItemModal(false); resetItemForm(); }}>Cancelar</Button>
