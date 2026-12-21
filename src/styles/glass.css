@@ -77,3 +77,44 @@ html:not(.dark) .app-shell .border-zinc-100 {
   background-clip: content-box;
 }
 .app-shell ::-webkit-scrollbar-track { background: transparent; }
+
+
+/* ============================================================
+   Modo fosco (html.perf-lite): sem vidro, sem fotografia, sem animações.
+   Ligado automaticamente em PCs fracos/antigos ou pelo menu
+   ("Modo fosco").
+   ============================================================ */
+html.perf-lite *,
+html.perf-lite *::before,
+html.perf-lite *::after {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  animation-duration: 0s !important;
+  animation-delay: 0s !important;
+  transition-duration: 0s !important;
+  transition-delay: 0s !important;
+  scroll-behavior: auto !important;
+}
+
+/* Fundo liso em vez da fotografia */
+html.perf-lite .app-bg-photo { display: none; }
+html.perf-lite .app-bg-veil { background-color: #f2f2f7 !important; }
+html.perf-lite.dark .app-bg-veil { background-color: #000000 !important; }
+
+/* Superfícies sólidas */
+html.perf-lite { --card: #ffffff; --sidebar: #161618; --popover: #ffffff; }
+html.perf-lite.dark { --card: #1c1c1e; --sidebar: #111113; --popover: #1c1c1e; }
+
+html.perf-lite:not(.dark) .app-shell .bg-white { background-color: #ffffff; }
+html.perf-lite:not(.dark) .app-shell :is(.bg-zinc-50, .bg-gray-50, .bg-slate-50) { background-color: #f7f7f9; }
+html.perf-lite:not(.dark) .app-shell :is(.bg-zinc-100, .bg-slate-100) { background-color: #efeff2; }
+
+html.perf-lite.dark .app-shell :is(.dark\:bg-zinc-900, .dark\:bg-zinc-950) { background-color: #1c1c1e; }
+html.perf-lite.dark .app-shell :is(.dark\:bg-zinc-800, .dark\:bg-gray-800) { background-color: #2c2c2e; }
+html.perf-lite.dark .app-shell :is(.dark\:bg-zinc-800\/50, .dark\:bg-zinc-800\/40, .dark\:bg-zinc-900\/40) { background-color: #242426; }
+html.perf-lite.dark .app-shell .dark\:bg-zinc-700 { background-color: #3a3a3c; }
+
+html.perf-lite .app-shell aside { background-color: var(--sidebar) !important; }
+
+/* Login: cartão sólido (sem vidro o texto deixava de se ler sobre a foto) */
+html.perf-lite .login-card { background-color: rgb(22 22 24 / 0.94) !important; }

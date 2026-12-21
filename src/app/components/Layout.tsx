@@ -30,6 +30,7 @@ import {
   ClipboardList,
   Calculator,
   CalendarClock,
+  Layers,
 } from "lucide-react";
 import { useTheme } from "next-themes";
 
@@ -73,6 +74,20 @@ export function Layout({
     string | null
   >("pesados");
   const { theme, setTheme } = useTheme();
+
+  // "Modo fosco", sem vidro nem animações.
+  // Começa como o index.html decidiu (automático); a escolha manual fica guardada.
+  const [reduzirTransparencia, setReduzirTransparencia] = useState(
+    () => document.documentElement.classList.contains("perf-lite"),
+  );
+  const alternarTransparencia = () => {
+    const novo = !reduzirTransparencia;
+    setReduzirTransparencia(novo);
+    document.documentElement.classList.toggle("perf-lite", novo);
+    try {
+      localStorage.setItem("fresave_perf", novo ? "lite" : "full");
+    } catch {}
+  };
 
   const menuGroups: MenuGroup[] = [
     {
@@ -430,6 +445,27 @@ export function Layout({
       {/* Bottom actions */}
       <div className="px-3 py-3 border-t border-white/10 flex-shrink-0 space-y-1">
         <button
+          type="button"
+          role="switch"
+          aria-checked={reduzirTransparencia}
+          onClick={alternarTransparencia}
+          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-[15px] text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.06] transition-all duration-200"
+        >
+          <Layers className="w-4 h-4" />
+          <span className="flex-1 text-left">Modo fosco</span>
+          <span
+            className={`relative h-[22px] w-[38px] shrink-0 rounded-full transition-colors duration-300 ${
+              reduzirTransparencia ? "bg-red-600" : "bg-white/20"
+            }`}
+          >
+            <span
+              className={`absolute left-0 top-[2px] h-[18px] w-[18px] rounded-full bg-white shadow transition-transform duration-300 ${
+                reduzirTransparencia ? "translate-x-[18px]" : "translate-x-[2px]"
+              }`}
+            />
+          </span>
+        </button>
+        <button
           onClick={() =>
             setTheme(theme === "dark" ? "light" : "dark")
           }
@@ -494,9 +530,9 @@ export function Layout({
         <img
           src={image_fundo}
           alt=""
-          className="h-full w-full scale-110 object-cover blur-2xl"
+          className="app-bg-photo h-full w-full scale-110 object-cover blur-2xl"
         />
-        <div className="absolute inset-0 bg-[#f2f2f7]/80 dark:bg-black/75" />
+        <div className="app-bg-veil absolute inset-0 bg-[#f2f2f7]/80 dark:bg-black/75" />
       </div>
 
       {/* Desktop sidebar */}

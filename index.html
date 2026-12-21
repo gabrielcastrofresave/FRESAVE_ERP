@@ -6,6 +6,29 @@
       <meta charset="UTF-8" />
       <meta name="viewport" content="width=device-width, initial-scale=1.0" />
       <title>Fresave ERP</title>
+      <script>
+        // Modo fosco: PCs fracos ou antigos ficam sem vidro nem animações.
+        // fresave_perf = "lite" (forçado), "full" (forçado) ou vazio (automático).
+        (function () {
+          try {
+            var escolha = localStorage.getItem("fresave_perf");
+            var lite;
+            if (escolha === "lite") lite = true;
+            else if (escolha === "full") lite = false;
+            else {
+              var vidro = !!(window.CSS && CSS.supports &&
+                (CSS.supports("backdrop-filter", "blur(2px)") ||
+                 CSS.supports("-webkit-backdrop-filter", "blur(2px)")));
+              var nucleos = navigator.hardwareConcurrency || 4;
+              var memoria = navigator.deviceMemory || 8;
+              var semAnimacoes = window.matchMedia &&
+                matchMedia("(prefers-reduced-motion: reduce)").matches;
+              lite = !vidro || nucleos <= 2 || memoria <= 2 || semAnimacoes;
+            }
+            if (lite) document.documentElement.classList.add("perf-lite");
+          } catch (e) {}
+        })();
+      </script>
       <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
       <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
       <link rel="apple-touch-icon" href="/apple-touch-icon.png" />

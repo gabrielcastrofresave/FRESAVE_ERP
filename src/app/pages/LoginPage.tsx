@@ -133,7 +133,7 @@ export default function LoginPage() {
 
         {/* Cartão de login em vidro */}
         <section className="mt-10 w-full lg:mt-0 lg:w-[420px]">
-          <div className="animate-[loginUp_0.7s_0.1s_ease-out_both] rounded-[28px] border border-white/15 bg-white/[0.08] p-7 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.8)] backdrop-blur-2xl sm:p-9">
+          <div className="login-card animate-[loginUp_0.7s_0.1s_ease-out_both] rounded-[28px] border border-white/15 bg-white/[0.08] p-7 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.8)] backdrop-blur-2xl sm:p-9">
             <div className="mb-8">
               <h2 className="text-[28px] font-semibold tracking-[-0.02em]">
                 Bem-vindo
