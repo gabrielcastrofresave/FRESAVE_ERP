@@ -333,9 +333,28 @@ export function JobsPage() {
   >(null);
 
   const requestId = useRef(0);
+  const [jobToFinish, setJobToFinish] = useState<any | null>(null);
+  const [finishing, setFinishing] = useState(false);
+
+  const handleFinish = async () => {
+    if (!jobToFinish) return;
+    setFinishing(true);
+    try {
+      await jobsAPI.finish(jobToFinish.id);
+      setJobToFinish(null);
+      await loadPage(true);
+    } catch (error: any) {
+      console.error("Erro ao finalizar trabalho:", error);
+      alert(error?.message || "Erro ao finalizar trabalho.");
+    } finally {
+      setFinishing(false);
+    }
+  };
   const [jobToDelete, setJobToDelete] = useState<any | null>(
     null,
   );
+  // O cargo "produção" só vê os trabalhos em curso, com nome, referência e rastreio
+  const isProducao = currentUser?.role === "producao";
   const canCreate =
     currentUser?.role === "administrador" ||
     currentUser?.role === "projeto";
@@ -387,7 +406,7 @@ export function JobsPage() {
     try {
       const [pageData, countsData] = await Promise.all([
         jobsAPI.getPage(page, PAGE_SIZE, {
-          status: filters.status,
+          status: isProducao ? "em_curso" : filters.status,
           search: filters.search || undefined,
 
           referenceType: filters.referenceType || undefined,
@@ -543,6 +562,150 @@ export function JobsPage() {
   const firstShown =
     total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
   const lastShown = Math.min(page * PAGE_SIZE, total);
+
+  const finishDialog = (
+    <Dialog
+      open={Boolean(jobToFinish)}
+      onOpenChange={(open) => !open && !finishing && setJobToFinish(null)}
+    >
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Finalizar Trabalho</DialogTitle>
+        </DialogHeader>
+        {jobToFinish && (
+          <div className="mt-2 space-y-4">
+            <p className="text-sm text-muted-foreground">
+              Confirmas que o trabalho{" "}
+              <span className="font-medium text-foreground">
+                {jobToFinish.title}
+              </span>
+              {jobToFinish.reference && ` (${jobToFinish.reference})`} está finalizado?
+            </p>
+            <div className="flex justify-end gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={finishing}
+                onClick={() => setJobToFinish(null)}
+              >
+                Cancelar
+              </Button>
+              <Button
+                type="button"
+                className="bg-emerald-600 text-white hover:bg-emerald-700"
+                disabled={finishing}
+                onClick={handleFinish}
+              >
+                {finishing && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Finalizar
+              </Button>
+            </div>
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+
+  if (isProducao) {
+    return (
+      <div className="mx-auto max-w-7xl space-y-7">
+        <header className="border-b border-border pb-6">
+          <p className="text-xs font-semibold tracking-[0.14em] text-red-600 dark:text-red-400">
+            ORDEM DE TRABALHO
+          </p>
+          <h1 className="mt-2 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+            Trabalhos em Curso
+          </h1>
+        </header>
+
+        <section className="overflow-hidden erp-surface">
+          <div className="border-b border-zinc-100 px-5 py-4 dark:border-zinc-800">
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+              <Input
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                placeholder="Pesquisar por nome ou rastreio"
+                className="pl-9"
+              />
+            </div>
+          </div>
+
+          <div className="hidden grid-cols-[1fr_12rem_12rem] gap-3 border-b border-zinc-100 bg-zinc-50 px-5 py-2 text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400 sm:grid">
+            <div>Nome</div>
+            <div>PROD</div>
+            <div>Rastreio</div>
+          </div>
+
+          {loading ? (
+            <LoadingState />
+          ) : jobs.length ? (
+            <div className="divide-y divide-zinc-100 dark:divide-zinc-800">
+              {jobs.map((job) => (
+                <div
+                  key={job.id}
+                  className="grid gap-1 px-5 py-3 text-sm sm:grid-cols-[1fr_12rem_12rem] sm:gap-3"
+                >
+                  <div className="font-medium text-zinc-800 dark:text-zinc-100">
+                    {job.title}
+                  </div>
+                  <div className="font-mono text-xs text-zinc-500 dark:text-zinc-400 sm:self-center">
+                    {job.reference || "—"}
+                  </div>
+                  <div className="font-mono text-xs text-zinc-500 dark:text-zinc-400 sm:self-center">
+                    {job.tracking_code || "—"}
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <EmptyWork
+              text={
+                filters.search
+                  ? "Nenhum trabalho corresponde à pesquisa."
+                  : "Não há trabalhos em curso."
+              }
+            />
+          )}
+
+          {total > PAGE_SIZE && (
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-100 px-5 py-3 dark:border-zinc-800">
+              <p className="text-xs text-muted-foreground">
+                {firstShown}–{lastShown} de {total}
+              </p>
+              <div className="flex items-center gap-1">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-8"
+                  disabled={page <= 1 || loading}
+                  onClick={() => setPage((p) => p - 1)}
+                >
+                  <ChevronLeft className="mr-1 h-4 w-4" />
+                  Anterior
+                </Button>
+                <span className="px-3 text-xs text-muted-foreground">
+                  Página {page} de {totalPages}
+                </span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-8"
+                  disabled={page >= totalPages || loading}
+                  onClick={() => setPage((p) => p + 1)}
+                >
+                  Seguinte
+                  <ChevronRight className="ml-1 h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+          )}
+        </section>
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-7xl space-y-7">
@@ -770,6 +933,7 @@ export function JobsPage() {
                     handleToggleStage(job.id, key, checked)
                   }
                   onComplete={() => setJobToComplete(job)}
+                  onFinish={() => setJobToFinish(job)}
                   onEdit={() => {
                     setEditingJob(job);
                     setCreateOpen(true);
@@ -860,6 +1024,7 @@ export function JobsPage() {
           )}
         </DialogContent>
       </Dialog>
+      {finishDialog}
     </div>
   );
 }
@@ -939,6 +1104,7 @@ function ActiveJob({
   canDelete,
   onToggleStage,
   onComplete,
+  onFinish,
   onEdit,
   onDelete,
 }: {
@@ -950,6 +1116,7 @@ function ActiveJob({
   canDelete: boolean;
   onToggleStage: (stageKey: string, checked: boolean) => void;
   onComplete: () => void;
+  onFinish: () => void;
   onEdit: () => void;
   onDelete: () => void;
 }) {
@@ -1116,7 +1283,17 @@ function ActiveJob({
             )}
             <Button
               size="sm"
-              className="ml-auto h-8 bg-red-600 text-xs text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:bg-zinc-200 disabled:text-zinc-400 dark:disabled:bg-zinc-800 dark:disabled:text-zinc-600"
+              variant="outline"
+              className="ml-auto mr-2 h-8 border-emerald-200 text-xs text-emerald-700 hover:bg-emerald-50 dark:border-emerald-900 dark:text-emerald-400 dark:hover:bg-emerald-950/30"
+              onClick={onFinish}
+              title="Finalizar sem relatório"
+            >
+              <CheckCircle2 className="mr-1.5 h-3.5 w-3.5" />
+              Finalizar
+            </Button>
+            <Button
+              size="sm"
+              className="h-8 bg-red-600 text-xs text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:bg-zinc-200 disabled:text-zinc-400 dark:disabled:bg-zinc-800 dark:disabled:text-zinc-600"
               onClick={onComplete}
               disabled={!hasNoChecklist && !checklistComplete}
             >

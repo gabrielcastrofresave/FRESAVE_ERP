@@ -1417,6 +1417,19 @@ export const jobsAPI = {
     if (error) throw error;
   },
 
+  // Finalização rápida (cargo produção): conclui sem relatório nem verificação de fases
+  finish: async (id: string) => {
+    const { error } = await supabase
+      .from("jobs")
+      .update({
+        status: "concluido",
+        completed_at: new Date().toISOString(),
+      })
+      .eq("id", id)
+      .eq("status", "em_curso");
+    if (error) throw error;
+  },
+
   // Soft delete: o trabalho fica na base de dados, só deixa de aparecer
   delete: async (id: string) => {
     const { error } = await supabase
