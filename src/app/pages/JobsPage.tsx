@@ -9,6 +9,7 @@ import {
   CHECKLIST_LABELS,
   DEPARTMENT_CHECKLIST_MAP,
   type JobFilters,
+  type JobSort,
   type JobStatusFilter,
 } from "../api";
 import { Button } from "../components/ui/button";
@@ -94,8 +95,19 @@ const extractReferenceNumber = (reference: string): string => {
   return parts[2] || "";
 };
 
+const SORT_OPTIONS: { value: JobSort; label: string }[] = [
+  { value: "padrao", label: "Ordenar: predefinido" },
+  { value: "prazo_asc", label: "Prazo: mais próximo" },
+  { value: "prazo_desc", label: "Prazo: mais distante" },
+  { value: "recentes", label: "Criação: mais recentes" },
+  { value: "antigos", label: "Criação: mais antigos" },
+  { value: "titulo_asc", label: "Título: A–Z" },
+  { value: "titulo_desc", label: "Título: Z–A" },
+];
+
 const DEFAULT_FILTERS: Required<JobFilters> = {
   status: "em_curso",
+  sort: "padrao",
   search: "",
   referenceType: "",
   referenceYear: "",
@@ -385,6 +397,7 @@ export function JobsPage() {
       const [pageData, countsData] = await Promise.all([
         jobsAPI.getPage(page, PAGE_SIZE, {
           status: filters.status,
+          sort: filters.sort,
           search: filters.search || undefined,
 
           referenceType: filters.referenceType || undefined,
@@ -455,6 +468,7 @@ export function JobsPage() {
     setFilters((current) => ({
       ...DEFAULT_FILTERS,
       status: current.status,
+      sort: current.sort,
     }));
     setPage(1);
   };
@@ -645,7 +659,7 @@ export function JobsPage() {
             ))}
           </div>
 
-          <div className="grid gap-2 sm:grid-cols-[1fr_auto_auto_auto_auto_auto_auto]">
+          <div className="grid gap-2 sm:grid-cols-[1fr_auto_auto_auto_auto_auto_auto_auto]">
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
               <Input
@@ -726,6 +740,21 @@ export function JobsPage() {
               {users.map((u: any) => (
                 <option key={u.id} value={u.id}>
                   {u.nome}
+                </option>
+              ))}
+            </select>
+
+            <select
+              value={filters.sort}
+              onChange={(e) =>
+                changeFilter({ sort: e.target.value as JobSort })
+              }
+              aria-label="Ordenar por"
+              className="h-9 rounded-md border border-zinc-200 bg-white px-3 text-sm text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
+            >
+              {SORT_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
                 </option>
               ))}
             </select>

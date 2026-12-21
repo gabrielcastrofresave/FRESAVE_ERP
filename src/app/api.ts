@@ -1004,8 +1004,18 @@ export const JOB_CHECKLIST_ITEMS = [
 export type JobStatusFilter =
   "em_curso" | "atrasados" | "concluido" | "todos";
 
+export type JobSort =
+  | "padrao"
+  | "prazo_asc"
+  | "prazo_desc"
+  | "recentes"
+  | "antigos"
+  | "titulo_asc"
+  | "titulo_desc";
+
 export type JobFilters = {
   status?: JobStatusFilter;
+  sort?: JobSort;
   search?: string;
   referenceType?: string;
   referenceYear?: string;
@@ -1151,10 +1161,33 @@ export const jobsAPI = {
       );
     }
 
-    query =
-      status === "concluido"
-        ? query.order("completed_at", { ascending: false })
-        : query.order("due_date", { ascending: true });
+    switch (filters.sort ?? "padrao") {
+      case "prazo_asc":
+        query = query.order("due_date", { ascending: true });
+        break;
+      case "prazo_desc":
+        query = query.order("due_date", { ascending: false });
+        break;
+      case "recentes":
+        query = query.order("created_at", { ascending: false });
+        break;
+      case "antigos":
+        query = query.order("created_at", { ascending: true });
+        break;
+      case "titulo_asc":
+        query = query.order("title", { ascending: true });
+        break;
+      case "titulo_desc":
+        query = query.order("title", { ascending: false });
+        break;
+      default:
+        query =
+          status === "concluido"
+            ? query.order("completed_at", { ascending: false })
+            : query.order("due_date", { ascending: true });
+    }
+    // Desempate estável para a paginação não repetir nem saltar linhas
+    query = query.order("id", { ascending: true });
 
     const { data, error, count } = await query.range(from, to);
     if (error) throw error;
