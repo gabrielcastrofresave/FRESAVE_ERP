@@ -114,7 +114,7 @@ export function Layout({
       label: "Stock e Movimentos",
       icon: Package,
       section: "Operações",
-      roles: ["administrador", "escritorio", "projeto"],
+      roles: ["administrador", "escritorio", "projeto", "producao"],
       items: [
         {
           id: "outros",
