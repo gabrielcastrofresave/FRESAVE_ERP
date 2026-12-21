@@ -1138,7 +1138,7 @@ function ActiveJob({
             )}
             <Button
               size="sm"
-              className="ml-auto h-8 bg-red-600 text-xs text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:bg-zinc-200 disabled:text-zinc-400 dark:disabled:bg-zinc-800 dark:disabled:text-zinc-600"
+              className="ml-auto h-8 bg-red-600 text-xs text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:border disabled:border-zinc-300 disabled:bg-zinc-100 disabled:text-zinc-500 disabled:opacity-100 dark:disabled:border-white/15 dark:disabled:bg-white/10 dark:disabled:text-zinc-300"
               onClick={onComplete}
               disabled={!hasNoChecklist && !checklistComplete}
             >
