@@ -1,4 +1,4 @@
-import image_logo_1 from "@/imports/logo-grande.png";
+import image_logo_1 from "@/imports/logo.png";
 import image_fundo from "@/imports/login-fundo.jpg";
 import { useState } from "react";
 import { useApp } from "../AppContext";
@@ -79,11 +79,11 @@ export default function LoginPage() {
         {/* Lado esquerdo: marca e mensagem */}
         <section className="flex flex-1 flex-col justify-between gap-10 lg:min-h-[640px] lg:py-4 animate-[loginUp_0.6s_ease-out_both]">
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-[116px] items-center rounded-2xl bg-white px-2.5 shadow-lg shadow-black/30">
+            <div className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-[14px] bg-white shadow-lg shadow-black/30">
               <img
                 src={image_logo_1}
                 alt="Fresave"
-                className="h-full w-full object-contain"
+                className="h-full w-full scale-[1.3] object-cover"
               />
             </div>
             <div className="leading-tight">
