@@ -266,6 +266,8 @@ export function OthersPage() {
   const isAdmin = ["administrador", "escritorio", "projeto"].includes(currentUser?.role ?? "");
   // O cargo "produção" não vê preços (tabela, KPI, CSV e formulário)
   const showPrices = currentUser?.role !== "producao";
+  // O cargo "produção" também não vê nem regista movimentos de stock
+  const showMovements = currentUser?.role !== "producao";
 
   // ==================== FILTRAGEM STOCK ====================
   const activeFiltersCount = [
@@ -466,7 +468,7 @@ export function OthersPage() {
             <span>Intranet</span><span>/</span>
             <span className="text-zinc-600 dark:text-zinc-300">Gestão de Stock</span>
           </div>
-          <h1 className="text-lg font-semibold text-foreground">Inventário e Movimentos</h1>
+          <h1 className="text-lg font-semibold text-foreground">{showMovements ? "Inventário e Movimentos" : "Inventário"}</h1>
         </div>
         <div className="flex items-center gap-2">
           <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleRefresh} title="Atualizar">
@@ -496,7 +498,7 @@ export function OthersPage() {
 
       {/* Tabs */}
       <div className="flex shrink-0 border-b border-border bg-card">
-        {(["stock", "movimentos"] as const).map((t) => (
+        {(showMovements ? (["stock", "movimentos"] as const) : (["stock"] as const)).map((t) => (
           <button key={t} onClick={() => setTab(t)}
             className={`flex items-center gap-2 border-b-2 px-5 py-2.5 text-sm font-medium transition-colors ${
               tab === t
@@ -689,10 +691,12 @@ export function OthersPage() {
                         <div className="w-24 shrink-0 px-3 text-xs text-zinc-500">{fmtDate(item.data_aquisicao)}</div>
                         <div className="w-32 shrink-0 px-3">
                           <div className="flex items-center justify-end gap-1">
-                            <Button variant="ghost" size="sm" className="h-7 px-2 text-xs text-zinc-600 hover:text-zinc-900 dark:text-zinc-300"
-                              onClick={() => { resetMovForm(); setMovementItem(item); }}>
-                              <ArrowDownToLine className="mr-1 h-3 w-3" />Mov.
-                            </Button>
+                            {showMovements && (
+                              <Button variant="ghost" size="sm" className="h-7 px-2 text-xs text-zinc-600 hover:text-zinc-900 dark:text-zinc-300"
+                                onClick={() => { resetMovForm(); setMovementItem(item); }}>
+                                <ArrowDownToLine className="mr-1 h-3 w-3" />Mov.
+                              </Button>
+                            )}
                             <Button variant="ghost" size="icon" className="h-7 w-7 text-zinc-400 hover:text-zinc-700"
                               onClick={() => openEdit(item)}>
                               <Pencil className="h-3.5 w-3.5" />
@@ -719,7 +723,7 @@ export function OthersPage() {
           </>
         )}
 
-        {tab === "movimentos" && (
+        {showMovements && tab === "movimentos" && (
           <>
             {/* Cabeçalho de colunas */}
             <div className="flex shrink-0 border-b border-border bg-muted/60 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
