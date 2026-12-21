@@ -16,6 +16,7 @@ export interface User {
   role: UserRole;
   ativo: boolean;
   dataCriacao: string;
+  nome_contabilidade?: string | null;
 }
 
 

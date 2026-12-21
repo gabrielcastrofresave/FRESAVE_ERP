@@ -59,12 +59,14 @@ export const authAPI = {
     nome: string;
     numero: string;
     role: string;
+    nome_contabilidade?: string | null;
   }) => {
     const { data: user, error } = await supabase
       .from("users")
       .insert([
         {
           nome: data.nome,
+          nome_contabilidade: data.nome_contabilidade || null,
           email: data.email || null,
           numero: data.numero,
           senha: data.senha,

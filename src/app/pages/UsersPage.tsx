@@ -62,6 +62,7 @@ export function UsersPage() {
     email: "",
     senha: "",
     numero: "",
+    nome_contabilidade: "",
     role: "camionista" as UserRole,
     ativo: true,
   });
@@ -75,6 +76,7 @@ export function UsersPage() {
       email: "",
       senha: "",
       numero: "",
+      nome_contabilidade: "",
       role: "camionista",
       ativo: true,
     });
@@ -91,12 +93,16 @@ export function UsersPage() {
         await authAPI.updateUser(editingUser.id, {
           nome: formData.nome,
           numero: formData.numero,
+          nome_contabilidade:
+            formData.nome_contabilidade.trim() || null,
           role: formData.role,
           ativo: formData.ativo,
         });
         updateUser(editingUser.id, {
           nome: formData.nome,
           numero: formData.numero,
+          nome_contabilidade:
+            formData.nome_contabilidade.trim() || null,
           role: formData.role,
           ativo: formData.ativo,
         });
@@ -112,6 +118,8 @@ export function UsersPage() {
           senha: formData.senha,
           nome: formData.nome,
           numero: formData.numero,
+          nome_contabilidade:
+            formData.nome_contabilidade.trim() || null,
           role: formData.role,
         });
         alert(`✅ Utilizador ${formData.nome} criado!`);
@@ -135,6 +143,7 @@ export function UsersPage() {
       email: user.email,
       senha: "",
       numero: user.numero || "",
+      nome_contabilidade: user.nome_contabilidade || "",
       role: user.role,
       ativo: user.ativo,
     });
@@ -282,6 +291,26 @@ export function UsersPage() {
                       />
                     </div>
                     <div className="space-y-2">
+                      <Label htmlFor="nome_contabilidade">
+                        Nome na contabilidade{" "}
+                        <span className="font-normal text-zinc-500">
+                          (facultativo)
+                        </span>
+                      </Label>
+                      <Input
+                        id="nome_contabilidade"
+                        value={formData.nome_contabilidade}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            nome_contabilidade: e.target.value,
+                          })
+                        }
+                        placeholder="Nome como aparece na contabilidade"
+                        disabled={isLoading}
+                      />
+                    </div>
+                    <div className="space-y-2">
                       <Label htmlFor="senha">Senha *</Label>
                       <Input
                         id="senha"
@@ -395,6 +424,7 @@ export function UsersPage() {
                 <TableHead>Nome</TableHead>
                 <TableHead>Email</TableHead>
                 <TableHead>Nº Funcionário</TableHead>
+                <TableHead>Nome Contabilidade</TableHead>
                 <TableHead>Perfil</TableHead>
                 <TableHead>Status</TableHead>
                 {canEdit && <TableHead>Ações</TableHead>}
@@ -406,6 +436,9 @@ export function UsersPage() {
                   <TableCell>{user.nome}</TableCell>
                   <TableCell>{user.email || "-"}</TableCell>
                   <TableCell>{user.numero || "-"}</TableCell>
+                  <TableCell>
+                    {user.nome_contabilidade || "-"}
+                  </TableCell>
                   <TableCell>
                     {getRoleBadge(user.role)}
                   </TableCell>
