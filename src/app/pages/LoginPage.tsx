@@ -1,19 +1,17 @@
 import image_logo_1 from "@/imports/logo-grande.png";
+import image_fundo from "@/imports/login-fundo.jpg";
 import { useState } from "react";
 import { useApp } from "../AppContext";
-import { Button } from "../components/ui/button";
-import { Input } from "../components/ui/input";
-import { Label } from "../components/ui/label";
-import { Checkbox } from "../components/ui/checkbox";
 import {
   ArrowRight,
   Eye,
   EyeOff,
-  KeyRound,
   Loader2,
   ShieldCheck,
   Search,
   Package,
+  Hash,
+  Lock,
 } from "lucide-react";
 
 export default function LoginPage() {
@@ -58,57 +56,74 @@ export default function LoginPage() {
     )}`;
   };
 
+  const campo =
+    "h-12 w-full rounded-xl border border-white/15 bg-white/[0.08] pl-11 pr-4 text-[15px] text-white placeholder:text-white/40 outline-none transition-all duration-200 focus:border-red-500/60 focus:bg-white/[0.12] focus:ring-4 focus:ring-red-600/20 disabled:opacity-60";
+
   return (
-    <div className="min-h-screen px-5 py-8 lg:p-10 bg-slate-100">
-      <div className="mx-auto grid min-h-[calc(100vh-4rem)] max-w-6xl overflow-hidden rounded-[2rem] border border-white/10 bg-slate-950 shadow-2xl lg:grid-cols-[1.08fr_0.92fr]">
-        {/* Painel esquerdo — institucional */}
-        <section className="relative flex flex-col justify-between overflow-hidden bg-[#10374a] p-8 text-white lg:p-12">
-          <div className="relative flex items-center gap-3">
-            <div className="flex h-11 w-[112px] items-center overflow-hidden rounded-xl bg-white px-2 shadow-lg shadow-black/20">
+    <div className="relative min-h-screen w-full overflow-hidden bg-black text-white antialiased">
+      {/* Fundo: fotografia + escurecimento */}
+      <img
+        src={image_fundo}
+        alt=""
+        aria-hidden="true"
+        className="absolute inset-0 h-full w-full scale-105 object-cover animate-[loginZoom_24s_ease-out_forwards]"
+      />
+      <div className="absolute inset-0 bg-gradient-to-r from-black/90 via-black/60 to-black/30" />
+      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/40" />
+      <style>{`
+        @keyframes loginZoom { from { transform: scale(1.12); } to { transform: scale(1.02); } }
+        @keyframes loginUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+      `}</style>
+
+      <div className="relative z-10 mx-auto flex min-h-screen max-w-7xl flex-col px-5 py-6 sm:px-10 lg:flex-row lg:items-center lg:gap-16 lg:py-10">
+        {/* Lado esquerdo: marca e mensagem */}
+        <section className="flex flex-1 flex-col justify-between gap-10 lg:min-h-[640px] lg:py-4 animate-[loginUp_0.6s_ease-out_both]">
+          <div className="flex items-center gap-3">
+            <div className="flex h-11 w-[116px] items-center rounded-2xl bg-white px-2.5 shadow-lg shadow-black/30">
               <img
                 src={image_logo_1}
                 alt="Fresave"
                 className="h-full w-full object-contain"
               />
             </div>
-            <div>
-              <p className="font-semibold tracking-[0.16em] text-white text-[15px]">
+            <div className="leading-tight">
+              <p className="text-[15px] font-semibold tracking-[0.18em]">
                 FRESAVE
               </p>
-              <p className="text-slate-300 text-[12px]">
+              <p className="text-[12px] text-white/60">
                 Sistema de Gestão
               </p>
             </div>
           </div>
 
-          <div className="relative my-16 max-w-lg lg:my-0">
-            <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-medium text-sky-100">
-              <ShieldCheck className="h-3.5 w-3.5 text-amber-300" />
+          <div className="hidden max-w-xl lg:block">
+            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 text-xs font-medium text-white/80 backdrop-blur-xl">
+              <ShieldCheck className="h-3.5 w-3.5 text-red-500" />
               Área reservada à equipa
             </div>
-            <h1 className="max-w-md text-4xl font-semibold leading-[1.06] tracking-tight lg:text-5xl">
-              O controlo da frota, num só lugar.
+            <h1 className="text-5xl font-semibold leading-[1.05] tracking-[-0.03em] xl:text-6xl">
+              A produção da Fresave,
+              <br />
+              <span className="text-white/55">num só lugar.</span>
             </h1>
-            <p className="mt-6 max-w-md text-base leading-7 text-slate-200">
-              Acompanhe viaturas, stock, processos e manutenções
-              com rastreabilidade completa.
+            <p className="mt-6 max-w-md text-[17px] leading-7 text-white/70">
+              Trabalhos, horas, stock e custos de cada máquina,
+              sempre atualizados.
             </p>
           </div>
 
-          <div className="relative grid grid-cols-3 gap-3 text-xs text-slate-200">
+          <div className="hidden gap-3 lg:flex">
             {[
-              ["Frota", "Viaturas"],
-              ["Manutenção", "Corretivas e Preventivas"],
-              ["Processos", "Faturação e Deadlines"],
+              ["Trabalhos", "Prazos e fases"],
+              ["Stock", "Levantamentos por projeto"],
+              ["Custos", "Horas e materiais"],
             ].map(([title, description]) => (
               <div
                 key={title}
-                className="rounded-xl border border-white/10 bg-white/[0.07] p-3 backdrop-blur-sm"
+                className="rounded-2xl border border-white/10 bg-white/[0.06] px-4 py-3 backdrop-blur-xl"
               >
-                <p className="font-semibold text-white">
-                  {title}
-                </p>
-                <p className="mt-1 leading-4 text-slate-300">
+                <p className="text-sm font-semibold">{title}</p>
+                <p className="mt-0.5 text-xs text-white/55">
                   {description}
                 </p>
               </div>
@@ -116,156 +131,145 @@ export default function LoginPage() {
           </div>
         </section>
 
-        {/* Painel direito — formulário */}
-        <section className="flex items-center bg-white p-7 sm:p-12">
-          <div className="mx-auto w-full max-w-sm">
+        {/* Cartão de login em vidro */}
+        <section className="mt-10 w-full lg:mt-0 lg:w-[420px]">
+          <div className="animate-[loginUp_0.7s_0.1s_ease-out_both] rounded-[28px] border border-white/15 bg-white/[0.08] p-7 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.8)] backdrop-blur-2xl sm:p-9">
             <div className="mb-8">
-              <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-lg bg-slate-100 text-[#0e7490]">
-                <KeyRound className="h-5 w-5" />
-              </div>
-              <p className="text-sm font-semibold text-[#0e7490]">
-                ACESSO AO SISTEMA
-              </p>
-              <h2 className="mt-2 text-2xl font-semibold tracking-tight text-slate-900">
-                Bem-vindo de volta
+              <h2 className="text-[28px] font-semibold tracking-[-0.02em]">
+                Bem-vindo
               </h2>
-              <p className="mt-2 text-sm leading-6 text-slate-500">
-                Introduza as suas credenciais para continuar.
+              <p className="mt-1.5 text-[15px] text-white/60">
+                Entre com o seu número ou email.
               </p>
             </div>
 
-            <form className="space-y-5" onSubmit={handleSubmit}>
-              <div className="space-y-2">
-                <Label htmlFor="identifier">
-                  Nº de Funcionário ou Email
-                </Label>
-                <Input
+            <form className="space-y-3.5" onSubmit={handleSubmit}>
+              <label className="relative block">
+                <span className="sr-only">Nº de funcionário ou email</span>
+                <Hash className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-white/45" />
+                <input
                   id="identifier"
                   value={identifier}
-                  onChange={(e) =>
-                    setIdentifier(e.target.value)
-                  }
-                  className="h-10"
-                  placeholder="Ex: 12345 ou nome@email.com"
+                  onChange={(e) => setIdentifier(e.target.value)}
+                  className={campo}
+                  placeholder="Nº de funcionário ou email"
                   autoComplete="username"
                   disabled={loading}
                   required
                 />
-              </div>
+              </label>
 
-              <div className="space-y-2">
-                <Label htmlFor="senha">Palavra-passe</Label>
-                <div className="relative">
-                  <Input
-                    id="senha"
-                    type={showPassword ? "text" : "password"}
-                    value={senha}
-                    onChange={(e) => setSenha(e.target.value)}
-                    className="h-10 pr-10"
-                    placeholder="Palavra-passe"
-                    autoComplete="current-password"
-                    disabled={loading}
-                    required
-                  />
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setShowPassword(!showPassword)
-                    }
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-                    disabled={loading}
-                  >
-                    {showPassword ? (
-                      <EyeOff className="w-4 h-4" />
-                    ) : (
-                      <Eye className="w-4 h-4" />
-                    )}
-                  </button>
-                </div>
-              </div>
-
-              <div className="flex items-center space-x-2">
-                <Checkbox
-                  id="rememberMe"
-                  checked={rememberMe}
-                  onCheckedChange={(checked) =>
-                    setRememberMe(checked as boolean)
-                  }
+              <label className="relative block">
+                <span className="sr-only">Palavra-passe</span>
+                <Lock className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-white/45" />
+                <input
+                  id="senha"
+                  type={showPassword ? "text" : "password"}
+                  value={senha}
+                  onChange={(e) => setSenha(e.target.value)}
+                  className={`${campo} pr-12`}
+                  placeholder="Palavra-passe"
+                  autoComplete="current-password"
                   disabled={loading}
+                  required
                 />
-                <Label
-                  htmlFor="rememberMe"
-                  className="font-normal cursor-pointer text-sm text-slate-600"
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-white/50 transition-colors hover:bg-white/10 hover:text-white"
+                  disabled={loading}
+                  aria-label={showPassword ? "Esconder palavra-passe" : "Mostrar palavra-passe"}
                 >
-                  Lembrar-me neste dispositivo
-                </Label>
-              </div>
+                  {showPassword ? (
+                    <EyeOff className="h-4 w-4" />
+                  ) : (
+                    <Eye className="h-4 w-4" />
+                  )}
+                </button>
+              </label>
+
+              {/* Interruptor estilo iOS */}
+              <button
+                type="button"
+                role="switch"
+                aria-checked={rememberMe}
+                onClick={() => setRememberMe(!rememberMe)}
+                disabled={loading}
+                className="flex w-full items-center justify-between py-1.5 text-[15px] text-white/75"
+              >
+                <span>Lembrar-me neste dispositivo</span>
+                <span
+                  className={`relative h-[31px] w-[51px] shrink-0 rounded-full transition-colors duration-300 ${
+                    rememberMe ? "bg-red-600" : "bg-white/20"
+                  }`}
+                >
+                  <span
+                    className={`absolute left-0 top-[2px] h-[27px] w-[27px] rounded-full bg-white shadow-md transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${
+                      rememberMe ? "translate-x-[22px]" : "translate-x-[2px]"
+                    }`}
+                  />
+                </span>
+              </button>
 
               {error && (
-                <div className="rounded-lg bg-red-50 p-3 text-xs leading-5 text-red-700">
+                <div className="rounded-xl border border-red-500/30 bg-red-500/15 px-4 py-3 text-[13px] leading-5 text-red-100">
                   {error}
                 </div>
               )}
 
-              <Button
-                className="h-11 w-full bg-[#0e7490] text-white hover:bg-[#0a6078]"
+              <button
                 type="submit"
                 disabled={loading}
+                className="mt-2 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-red-600 text-[16px] font-semibold text-white shadow-[0_10px_30px_-8px_rgba(220,38,38,0.7)] transition-all duration-200 hover:bg-red-500 active:scale-[0.98] disabled:opacity-70"
               >
                 {loading ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <Loader2 className="h-5 w-5 animate-spin" />
                 ) : (
                   <>
                     <span>Entrar</span>
                     <ArrowRight className="h-4 w-4" />
                   </>
                 )}
-              </Button>
+              </button>
             </form>
 
-            <div className="mt-6 flex items-center gap-3">
-              <div className="h-px flex-1 bg-slate-200" />
-              <span className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
+            <div className="my-7 flex items-center gap-3">
+              <div className="h-px flex-1 bg-white/15" />
+              <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-white/40">
                 ou
               </span>
-              <div className="h-px flex-1 bg-slate-200" />
+              <div className="h-px flex-1 bg-white/15" />
             </div>
 
-            <form
-              onSubmit={handleTrack}
-              className="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-4"
-            >
-              <div className="mb-3 flex items-center gap-2">
-                <Package className="h-4 w-4 text-[#0e7490]" />
-                <p className="text-sm font-medium text-slate-700">
-                  Consultar estado de encomenda
-                </p>
-              </div>
+            <form onSubmit={handleTrack}>
+              <p className="mb-2.5 flex items-center gap-2 text-[13px] font-medium text-white/70">
+                <Package className="h-4 w-4 text-red-500" />
+                Consultar estado de encomenda
+              </p>
               <div className="flex gap-2">
-                <Input
+                <input
                   value={trackingCode}
                   onChange={(e) =>
-                    setTrackingCode(
-                      e.target.value.toUpperCase(),
-                    )
+                    setTrackingCode(e.target.value.toUpperCase())
                   }
-                  placeholder="Ex: AB12CD34"
-                  className="h-10 flex-1 bg-white font-mono uppercase tracking-widest"
+                  placeholder="Código de rastreio"
+                  inputMode="numeric"
+                  className="h-11 min-w-0 flex-1 rounded-xl border border-white/15 bg-white/[0.08] px-4 font-mono text-[15px] tracking-widest text-white placeholder:font-sans placeholder:tracking-normal placeholder:text-white/40 outline-none transition-all focus:border-red-500/60 focus:ring-4 focus:ring-red-600/20"
                 />
-                <Button
+                <button
                   type="submit"
-                  variant="outline"
-                  className="h-10 shrink-0 border-[#0e7490] text-[#0e7490] hover:bg-[#0e7490] hover:text-white"
+                  aria-label="Consultar"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-white transition-all hover:bg-white/20 active:scale-95"
                 >
                   <Search className="h-4 w-4" />
-                </Button>
+                </button>
               </div>
             </form>
-
-            <p className="mt-5 text-center text-xs leading-5 text-slate-400">
-              Fresave · Sistema de Gestão
-            </p>
           </div>
+
+          <p className="mt-6 text-center text-xs text-white/40">
+            Fresave · Máquinas e ferramentas industriais
+          </p>
         </section>
       </div>
     </div>
