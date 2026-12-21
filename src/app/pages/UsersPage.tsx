@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useApp } from "../AppContext";
 import { User, UserRole } from "../types";
-import { authAPI } from "../api";
+import { authAPI, usersAPI } from "../api";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { Label } from "../components/ui/label";
@@ -43,6 +43,7 @@ import {
   Trash2,
   Search,
   Download,
+  ShieldCheck,
 } from "lucide-react";
 import { ExportModal } from "./ExportModal";
 
@@ -98,6 +99,12 @@ export function UsersPage() {
           role: formData.role,
           ativo: formData.ativo,
         });
+        if (formData.senha) {
+          await usersAPI.updatePassword(
+            editingUser.id,
+            formData.senha,
+          );
+        }
         updateUser(editingUser.id, {
           nome: formData.nome,
           numero: formData.numero,
@@ -194,6 +201,37 @@ export function UsersPage() {
     );
   };
 
+  const [syncing, setSyncing] = useState(false);
+  const handleSyncAuth = async () => {
+    if (
+      !confirm(
+        "Passar para o Supabase Authentication todos os utilizadores que ainda não estão?\n\nNenhum utilizador é apagado. As senhas passam a ficar encriptadas no Authentication e deixam de estar visíveis na tabela.",
+      )
+    )
+      return;
+    setSyncing(true);
+    try {
+      const r = await authAPI.syncAuth();
+      const linhas = [
+        `Passados agora: ${r.criados.length}`,
+        `Já estavam: ${r.jaEstavam.length}`,
+      ];
+      if (r.semSenha.length)
+        linhas.push(
+          `Sem senha (defina uma ao editar): ${r.semSenha.join(", ")}`,
+        );
+      if (r.erros.length)
+        linhas.push(
+          `Erros: ${r.erros.map((e) => `${e.nome} (${e.erro})`).join("; ")}`,
+        );
+      alert(linhas.join("\n"));
+    } catch (error: any) {
+      alert("❌ Erro: " + (error.message || "Erro desconhecido"));
+    } finally {
+      setSyncing(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center">
@@ -206,6 +244,14 @@ export function UsersPage() {
         <div className="flex gap-2">
           {canCreate && (
             <>
+              <Button
+                variant="outline"
+                onClick={handleSyncAuth}
+                disabled={syncing}
+              >
+                <ShieldCheck className="w-4 h-4 mr-2" />
+                {syncing ? "A passar…" : "Passar para Authentication"}
+              </Button>
               <Button
                 variant="outline"
                 onClick={() => setIsExportOpen(true)}
@@ -322,7 +368,11 @@ export function UsersPage() {
                             senha: e.target.value,
                           })
                         }
-                        placeholder="••••••••"
+                        placeholder={
+                          editingUser
+                            ? "Deixe vazio para manter a atual"
+                            : "••••••••"
+                        }
                         required={!editingUser}
                         disabled={isLoading}
                       />

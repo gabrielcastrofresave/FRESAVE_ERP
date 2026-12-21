@@ -53,6 +53,8 @@ export const documentosEntregaAPI = {
 };
 // Auth API - Completo com Supabase Auth
 export const authAPI = {
+  // Cria o utilizador na tabela users e no Supabase Authentication
+  // (pela edge function, com a chave de serviço; nunca pelo browser)
   signup: async (data: {
     email: string;
     senha: string;
@@ -61,25 +63,20 @@ export const authAPI = {
     role: string;
     nome_contabilidade?: string | null;
   }) => {
-    const { data: user, error } = await supabase
-      .from("users")
-      .insert([
-        {
-          nome: data.nome,
-          nome_contabilidade: data.nome_contabilidade || null,
-          email: data.email || null,
-          numero: data.numero,
-          senha: data.senha,
-          role: data.role,
-          ativo: true,
-        },
-      ])
-      .select()
-      .single();
-
-    if (error) throw new Error(error.message);
-    return { user };
+    const body = await callApi("/users", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+    return { user: body.user };
   },
+
+  // Passa para o Authentication todos os utilizadores que ainda não estão
+  syncAuth: async (): Promise<{
+    criados: string[];
+    jaEstavam: string[];
+    semSenha: string[];
+    erros: { nome: string; erro: string }[];
+  }> => callApi("/admin/auth-sync", { method: "POST" }),
 
   // Login por número OU email + senha (agora validado na edge function)
   login: async (data: {
@@ -133,14 +130,12 @@ export const authAPI = {
 
 // Users API
 export const usersAPI = {
-  async updatePassword(userId: string, newPassword: string) {
-    const { data, error } =
-      await supabase.auth.admin.updateUserById(userId, {
-        password: newPassword,
-      });
-    if (error) throw error;
-    return data;
-  },
+  // Muda a senha no Supabase Authentication (pela edge function)
+  updatePassword: (userId: string, newPassword: string) =>
+    callApi(`/users/${userId}/password`, {
+      method: "PUT",
+      body: JSON.stringify({ senha: newPassword }),
+    }),
 
   getAll: async () => {
     const { data, error } = await supabase
