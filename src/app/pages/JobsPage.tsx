@@ -97,6 +97,8 @@ const extractReferenceNumber = (reference: string): string => {
 
 const SORT_OPTIONS: { value: JobSort; label: string }[] = [
   { value: "padrao", label: "Ordenar: predefinido" },
+  { value: "numdoc_desc", label: "N.º interno: maior primeiro" },
+  { value: "numdoc_asc", label: "N.º interno: menor primeiro" },
   { value: "prazo_asc", label: "Prazo: mais próximo" },
   { value: "prazo_desc", label: "Prazo: mais distante" },
   { value: "recentes", label: "Criação: mais recentes" },

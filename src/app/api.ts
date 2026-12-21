@@ -1006,6 +1006,8 @@ export type JobStatusFilter =
 
 export type JobSort =
   | "padrao"
+  | "numdoc_desc"
+  | "numdoc_asc"
   | "prazo_asc"
   | "prazo_desc"
   | "recentes"
@@ -1173,6 +1175,16 @@ export const jobsAPI = {
         break;
       case "antigos":
         query = query.order("created_at", { ascending: true });
+        break;
+      case "numdoc_desc":
+        query = query
+          .order("wintouch_serie", { ascending: false, nullsFirst: false })
+          .order("wintouch_numdoc_num", { ascending: false, nullsFirst: false });
+        break;
+      case "numdoc_asc":
+        query = query
+          .order("wintouch_serie", { ascending: true, nullsFirst: false })
+          .order("wintouch_numdoc_num", { ascending: true, nullsFirst: false });
         break;
       case "titulo_asc":
         query = query.order("title", { ascending: true });
