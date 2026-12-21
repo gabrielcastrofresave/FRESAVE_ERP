@@ -264,7 +264,7 @@ export function Layout({
       {/* Logo */}
       <div className="px-5 py-4 border-b border-white/10 flex-shrink-0">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-blue-500/20 border border-blue-400/30 flex items-center justify-center overflow-hidden flex-shrink-0">
+          <div className="w-9 h-9 rounded-[10px] bg-white/10 border border-white/10 flex items-center justify-center overflow-hidden flex-shrink-0">
             <img
               src={image_logo_2}
               alt="Fresave"
@@ -283,7 +283,7 @@ export function Layout({
       </div>
 
       {/* User card */}
-      <div className="px-4 py-3 mx-3 mt-3 rounded-xl bg-white/5 border border-white/10 flex-shrink-0">
+      <div className="px-4 py-3 mx-3 mt-3 rounded-2xl bg-white/[0.06] border border-white/10 backdrop-blur-xl flex-shrink-0">
         <div className="flex items-center gap-3">
           <div
             className="w-9 h-9 rounded-full flex items-center justify-center text-white text-xs font-bold flex-shrink-0"
@@ -335,7 +335,7 @@ export function Layout({
           return (
             <div key={group.id}>
               {showSection && (
-                <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider px-3 pt-3 pb-1 mt-1">
+                <p className="text-[11px] font-semibold text-zinc-500 uppercase tracking-wide px-3 pt-4 pb-1.5 mt-1">
                   {group.section}
                 </p>
               )}
@@ -347,20 +347,20 @@ export function Layout({
                     onNavigate(targetId!);
                     setIsSidebarOpen(false);
                   }}
-                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 group ${
+                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-[15px] font-medium tracking-[-0.01em] transition-all duration-200 ease-out active:scale-[0.97] group ${
                     isActive
-                      ? "bg-blue-600 text-white shadow-sm"
-                      : "text-slate-400 hover:text-slate-200 hover:bg-white/8"
+                      ? "bg-red-600 text-white shadow-[0_4px_14px_-4px_rgba(220,38,38,0.6)]"
+                      : "text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.06]"
                   }`}
                 >
                   <GroupIcon
-                    className={`w-4 h-4 flex-shrink-0 ${isActive ? "text-white" : "text-slate-500 group-hover:text-slate-300"}`}
+                    className={`w-[18px] h-[18px] flex-shrink-0 transition-colors duration-200 ${isActive ? "text-white" : "text-zinc-500 group-hover:text-zinc-300"}`}
                   />
                   <span className="flex-1 text-left truncate">
                     {group.label}
                   </span>
                   {isActive && (
-                    <div className="w-1.5 h-1.5 rounded-full bg-blue-300 flex-shrink-0" />
+                    <div className="w-1.5 h-1.5 rounded-full bg-white/80 flex-shrink-0" />
                   )}
                 </button>
               )}
@@ -370,14 +370,14 @@ export function Layout({
                 <div>
                   <button
                     onClick={() => toggleGroup(group.id)}
-                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 group ${
+                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-[15px] font-medium tracking-[-0.01em] transition-all duration-200 ease-out active:scale-[0.97] group ${
                       isActive || isExpanded
-                        ? "text-slate-200 bg-white/8"
-                        : "text-slate-400 hover:text-slate-200 hover:bg-white/5"
+                        ? "text-zinc-100 bg-white/[0.06]"
+                        : "text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.06]"
                     }`}
                   >
                     <GroupIcon
-                      className={`w-4 h-4 flex-shrink-0 ${isActive || isExpanded ? "text-blue-400" : "text-slate-500 group-hover:text-slate-300"}`}
+                      className={`w-4 h-4 flex-shrink-0 ${isActive || isExpanded ? "text-red-500" : "text-zinc-500 group-hover:text-zinc-300"}`}
                     />
                     <span className="flex-1 text-left truncate">
                       {group.label}
@@ -402,10 +402,10 @@ export function Layout({
                               onNavigate(item.id);
                               setIsSidebarOpen(false);
                             }}
-                            className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all duration-150 ${
+                            className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm transition-all duration-200 ease-out active:scale-[0.97] ${
                               itemActive
-                                ? "bg-blue-600 text-white font-medium"
-                                : "text-slate-500 hover:text-slate-300 hover:bg-white/5"
+                                ? "bg-red-600 text-white font-medium shadow-[0_4px_14px_-4px_rgba(220,38,38,0.6)]"
+                                : "text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.06]"
                             }`}
                           >
                             <ItemIcon
@@ -432,7 +432,7 @@ export function Layout({
           onClick={() =>
             setTheme(theme === "dark" ? "light" : "dark")
           }
-          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-slate-400 hover:text-slate-200 hover:bg-white/8 transition-all"
+          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-[15px] text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.06] transition-all duration-200 active:scale-[0.97]"
         >
           {theme === "dark" ? (
             <>
@@ -448,7 +448,7 @@ export function Layout({
         </button>
         <button
           onClick={logout}
-          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-slate-400 hover:text-red-400 hover:bg-red-500/10 transition-all"
+          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-[15px] text-zinc-400 hover:text-red-400 hover:bg-red-500/10 transition-all duration-200 active:scale-[0.97]"
         >
           <LogOut className="w-4 h-4" />
           <span>Terminar Sessão</span>
@@ -464,7 +464,7 @@ export function Layout({
         style={{ background: "var(--background)" }}
       >
         <div className="flex flex-col items-center gap-3">
-          <div className="w-8 h-8 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
+          <div className="w-8 h-8 border-2 border-red-600 border-t-transparent rounded-full animate-spin" />
           <p className="text-sm text-slate-500">
             A carregar sistema...
           </p>
