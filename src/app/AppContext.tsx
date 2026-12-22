@@ -32,6 +32,14 @@ import {
 } from "./api";
 import { requestBrowserNotificationPermission } from "./utils/realtimeNotifications";
 import { subscribeRealtimeNotifications } from "./utils/realtimeNotifications";
+import {
+  PERFIS_AVISO_FROTA,
+  avisarSistemaFrota,
+  calcularAlertasFrota,
+  isAlertaFrota,
+  marcarAlertaFrotaLido,
+  ocultarAlertaFrota,
+} from "./utils/frotaAlertas";
 
 interface AppContextType {
   currentUser: User | null;
@@ -1088,23 +1096,47 @@ export function AppProvider({
   };
 
   const removeNotification = (id: string) => {
+    if (isAlertaFrota(id)) ocultarAlertaFrota(id);
     setNotifications((prev) => prev.filter((n) => n.id !== id));
   };
 
   const markAsRead = (id: string) => {
+    if (isAlertaFrota(id)) marcarAlertaFrotaLido(id);
     setNotifications((prev) =>
       prev.map((n) => (n.id === id ? { ...n, lida: true } : n)),
     );
   };
 
   const clearAllNotifications = () => {
+    notifications.filter((n) => isAlertaFrota(n.id)).forEach((n) => ocultarAlertaFrota(n.id));
     setNotifications([]);
   };
 
+  // ==================== AVISOS DA FROTA (seguro e inspeção) ====================
+  useEffect(() => {
+    if (!currentUser || !PERFIS_AVISO_FROTA.includes(currentUser.role)) {
+      setNotifications((prev) => prev.filter((n) => !isAlertaFrota(n.id)));
+      return;
+    }
+    const alertas = calcularAlertasFrota(vehicles);
+    setNotifications((prev) => [
+      ...alertas,
+      ...prev.filter((n) => !isAlertaFrota(n.id)),
+    ]);
+    avisarSistemaFrota(alertas);
+  }, [vehicles, currentUser?.id, currentUser?.role]);
+
   // ==================== REALTIME NOTIFICATIONS ====================
+  // Por agora só há avisos da frota. Os avisos em tempo real do modelo antigo
+  // (tickets, avarias, camiões...) ficam desligados.
+  const AVISOS_TEMPO_REAL_ANTIGOS = false;
   useEffect(() => {
     if (!currentUser) return;
-    requestBrowserNotificationPermission();
+    // Só pede autorização a quem recebe avisos da frota
+    if (PERFIS_AVISO_FROTA.includes(currentUser.role)) {
+      requestBrowserNotificationPermission();
+    }
+    if (!AVISOS_TEMPO_REAL_ANTIGOS) return;
     const unsubscribe = subscribeRealtimeNotifications(
       currentUser,
       addNotification,
