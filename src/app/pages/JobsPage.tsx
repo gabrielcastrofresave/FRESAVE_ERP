@@ -793,6 +793,7 @@ export function JobsPage() {
                   )}
                   checklistComplete={isChecklistComplete(job)}
                   canEdit={canCreate}
+                  canComplete={currentUser?.role !== "producao"}
                   onToggleStage={(key, checked) =>
                     handleToggleStage(job.id, key, checked)
                   }
@@ -963,6 +964,7 @@ function ActiveJob({
   hoursConsumed,
   checklistComplete,
   canEdit,
+  canComplete,
   onToggleStage,
   onComplete,
   onEdit,
@@ -973,6 +975,7 @@ function ActiveJob({
   hoursConsumed: number;
   checklistComplete: boolean;
   canEdit: boolean;
+  canComplete: boolean; // a Produção não vê fases nem conclui trabalhos
   onToggleStage: (stageKey: string, checked: boolean) => void;
   onComplete: () => void;
   onEdit: () => void;
@@ -1082,7 +1085,7 @@ function ActiveJob({
             )}
           </div>
 
-          {!hasNoChecklist && (
+          {canComplete && !hasNoChecklist && (
             <div className="mt-4 rounded-lg border border-zinc-100 p-3 dark:border-zinc-800">
               <div className="mb-2 flex items-center justify-between">
                 <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-zinc-400">
@@ -1129,6 +1132,7 @@ function ActiveJob({
             </div>
           )}
 
+          {canComplete && (
           <div className="mt-4 flex items-center justify-between border-t border-zinc-100 pt-3 dark:border-zinc-800">
             {!hasNoChecklist && !checklistComplete && (
               <p className="text-[11px] text-zinc-400">
@@ -1146,6 +1150,7 @@ function ActiveJob({
               Concluir
             </Button>
           </div>
+          )}
         </div>
       </div>
     </div>
