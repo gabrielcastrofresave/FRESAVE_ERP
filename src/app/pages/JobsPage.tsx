@@ -64,6 +64,10 @@ export type Department = (typeof DEPARTMENTS)[number];
 // Vêm do api.ts; reexportados para outras páginas que os importem daqui
 export { CHECKLIST_LABELS, DEPARTMENT_CHECKLIST_MAP };
 
+// Os trabalhos são criados no Wintouch (chegam pelo FresaveSync).
+// No site só se editam. Mudar para true volta a mostrar "Novo Trabalho".
+const PERMITE_CRIAR_TRABALHOS = false;
+
 const STATUS_OPTIONS: {
   value: JobStatusFilter;
   label: string;
@@ -582,15 +586,17 @@ export function JobsPage() {
               if (!open) setEditingJob(null);
             }}
           >
-            <DialogTrigger asChild>
-              <Button
-                className="h-10 bg-red-600 text-white hover:bg-red-700"
-                onClick={() => setEditingJob(null)}
-              >
-                <Plus className="mr-2 h-4 w-4" />
-                Novo Trabalho
-              </Button>
-            </DialogTrigger>
+            {PERMITE_CRIAR_TRABALHOS && (
+              <DialogTrigger asChild>
+                <Button
+                  className="h-10 bg-red-600 text-white hover:bg-red-700"
+                  onClick={() => setEditingJob(null)}
+                >
+                  <Plus className="mr-2 h-4 w-4" />
+                  Novo Trabalho
+                </Button>
+              </DialogTrigger>
+            )}
             <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
               <DialogHeader>
                 <DialogTitle>
@@ -1265,6 +1271,11 @@ function JobForm({
           maxHours: form.maxHours ? Number(form.maxHours) : null,
         });
       } else {
+        if (!PERMITE_CRIAR_TRABALHOS) {
+          throw new Error(
+            "Os trabalhos são criados no Wintouch e chegam ao site pelo FresaveSync.",
+          );
+        }
         await jobsAPI.create({
           tipo,
           title: form.title,
