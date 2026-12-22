@@ -1873,7 +1873,7 @@ export const trackingAPI = {
       .from("jobs")
       .select(
         `
-        title, status, due_date, completed_at, tracking_code,
+        title, status, due_date, completed_at, tracking_code, reference, department,
         job_checklist_items ( item_key, label, checked, checked_at )
       `,
       )
@@ -1883,12 +1883,21 @@ export const trackingAPI = {
     if (error) throw error;
     if (!data) return null;
 
-    const order = JOB_CHECKLIST_ITEMS.map((i) => i.key);
+    // Ordem das fases: a do departamento do trabalho, depois as restantes
+    const order = [
+      ...(DEPARTMENT_CHECKLIST_MAP.FABRICA ?? []),
+      ...(DEPARTMENT_CHECKLIST_MAP.MAQUINACAO ?? []),
+      ...JOB_CHECKLIST_ITEMS.map((i) => i.key),
+    ];
+    const pos = (k: string) => {
+      const i = order.indexOf(k);
+      return i === -1 ? 999 : i;
+    };
     return {
       ...data,
       checklist: (data.job_checklist_items || []).sort(
         (a: any, b: any) =>
-          order.indexOf(a.item_key) - order.indexOf(b.item_key),
+          pos(a.item_key) - pos(b.item_key),
       ),
     };
   },
