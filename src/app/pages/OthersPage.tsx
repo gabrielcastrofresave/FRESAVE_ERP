@@ -39,6 +39,9 @@ import {
   ChevronRight,
   ChevronsLeft,
   ChevronsRight,
+  FolderX,
+  Link2,
+  Check,
 } from "lucide-react";
 
 // ==================== TIPOS ====================
@@ -75,6 +78,30 @@ const PAGE_SIZE = 100;
 // Lista de movimentos virtualizada: só se desenham as linhas visíveis (altura fixa)
 const MOV_ROW_H = 40;
 const MOV_OVERSCAN = 12;
+
+// ==================== MOVIMENTOS SEM PROJETO ====================
+// Aba "Sem projeto": levantamentos que ficaram sem projeto ligado (ex.: no keypad do
+// Raspberry o operador carregou em B "não sei o código") e que têm de ser acertados no site.
+const SEM_PROJETO_PAGE_SIZE = 10;
+
+// Coluna opcional onde o script do Raspberry grava o estado do projeto
+// ('projeto' | 'interno' | 'a_retificar'), definida lá em SUPABASE_MOVEMENT_PROJECT_STATE_COLUMN.
+// Não existe no schema do repositório; se a criarem, põe aqui o nome (ex.: "estado_projeto").
+const MOV_ESTADO_PROJETO_COLUNA: string | null = null;
+
+// Roles que podem associar um projeto a estes movimentos
+const ROLES_ACERTAR_MOVIMENTOS = ["administrador", "projeto", "chefe_producao"];
+
+// Critério da aba. Para ajustar o que aparece, basta mudar esta função.
+function isMovimentoSemProjeto(m: any) {
+  if (m.deleted_at) return false; // ignora apagados (se a tabela vier a ter soft delete)
+  if (MOV_ESTADO_PROJETO_COLUNA && m[MOV_ESTADO_PROJETO_COLUNA] != null) {
+    return m[MOV_ESTADO_PROJETO_COLUNA] === "a_retificar";
+  }
+  if (m.tipo !== "levantamento") return false; // devoluções nunca levam projeto
+  if (m.is_manutencao) return false; // manutenção não tem projeto de propósito
+  return m.job_id == null || m.job_id === "";
+}
 
 // ==================== UTILITÁRIOS ====================
 function fmtDate(v: string | null | undefined) {
@@ -186,11 +213,11 @@ export function OthersPage() {
   const {
     users, stockItems, stockMovements, stockItemsTotal,
     addStockItem, updateStockItem, deleteStockItem,
-    addStockMovement, deleteStockMovement,
+    addStockMovement, deleteStockMovement, updateStockMovement,
     loadStockData, currentUser,
   } = useApp();
 
-  const [tab, setTab] = useState<"stock" | "movimentos">("stock");
+  const [tab, setTab] = useState<"stock" | "movimentos" | "sem_projeto">("stock");
   const [jobs, setJobs] = useState<any[]>([]);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -216,6 +243,15 @@ export function OthersPage() {
   const deferredSearchMov = useDeferredValue(searchMov);
   const [tipoMov, setTipoMov] = useState<"todos" | "levantamento" | "devolucao">("todos");
   const [movSort, setMovSort] = useState<{ key: string; dir: SortDir }>({ key: "data", dir: "desc" });
+
+  // aba "sem projeto"
+  const [semProjPage, setSemProjPage] = useState(1);
+  const [savingMovId, setSavingMovId] = useState<string | null>(null);
+  // modal de associar projeto
+  const [assocMov, setAssocMov] = useState<any | null>(null);
+  const [assocJobId, setAssocJobId] = useState("");
+  const [assocSearch, setAssocSearch] = useState("");
+  const deferredAssocSearch = useDeferredValue(assocSearch);
 
   // form artigo
   const [itemData, setItemData] = useState({
@@ -262,10 +298,13 @@ export function OthersPage() {
     setMovScroll((s) => ({ ...s, top: 0 }));
   }, [deferredSearchMov, tipoMov, movSort]);
 
+  useEffect(() => { setSemProjPage(1); }, [deferredSearchMov, movSort]);
+
   // ==================== PERMISSÕES ====================
   const isAdmin = ["administrador", "escritorio", "projeto"].includes(currentUser?.role ?? "");
   // A Produção não vê preços nem o valor do inventário
   const verCustos = currentUser?.role !== "producao";
+  const podeAcertarMov = ROLES_ACERTAR_MOVIMENTOS.includes(currentUser?.role ?? "");
 
   // ==================== FILTRAGEM STOCK ====================
   const activeFiltersCount = [
@@ -316,6 +355,40 @@ export function OthersPage() {
       return dir === "asc" ? av - bv : bv - av;
     });
   }, [stockMovements, deferredSearchMov, tipoMov, movSort]);
+
+  // Movimentos sem projeto (mesma pesquisa e ordenação da aba Movimentos)
+  const semProjetoMovements = useMemo(() => {
+    const q = deferredSearchMov.toLowerCase();
+    const r = stockMovements.filter((m: any) => {
+      if (!isMovimentoSemProjeto(m)) return false;
+      if (q && !m.item_nome?.toLowerCase().includes(q) && !m.user_nome?.toLowerCase().includes(q)) return false;
+      return true;
+    });
+    const { key, dir } = movSort;
+    return [...r].sort((a: any, b: any) => {
+      const av = a[key], bv = b[key];
+      if (av == null) return 1;
+      if (bv == null) return -1;
+      if (typeof av === "string") return dir === "asc" ? av.localeCompare(bv) : bv.localeCompare(av);
+      return dir === "asc" ? av - bv : bv - av;
+    });
+  }, [stockMovements, deferredSearchMov, movSort]);
+
+  const semProjetoTotal = useMemo(
+    () => stockMovements.filter(isMovimentoSemProjeto).length,
+    [stockMovements],
+  );
+
+  // Se a página atual ficar vazia (ex.: depois de acertar o último da página), recua
+  useEffect(() => {
+    const maxPage = Math.max(1, Math.ceil(semProjetoMovements.length / SEM_PROJETO_PAGE_SIZE));
+    if (semProjPage > maxPage) setSemProjPage(maxPage);
+  }, [semProjetoMovements.length, semProjPage]);
+
+  const pagedSemProjeto = useMemo(() => {
+    const start = (semProjPage - 1) * SEM_PROJETO_PAGE_SIZE;
+    return semProjetoMovements.slice(start, start + SEM_PROJETO_PAGE_SIZE);
+  }, [semProjetoMovements, semProjPage]);
 
   // Só as linhas visíveis (+ margem) são desenhadas
   const movStart = Math.max(0, Math.floor(movScroll.top / MOV_ROW_H) - MOV_OVERSCAN);
@@ -423,6 +496,56 @@ export function OthersPage() {
     }
   };
 
+  // ==================== ACERTAR MOVIMENTOS SEM PROJETO ====================
+  const abrirAssociar = (m: any) => {
+    setAssocMov(m);
+    setAssocJobId("");
+    setAssocSearch("");
+  };
+
+  const fecharAssociar = () => {
+    setAssocMov(null);
+    setAssocJobId("");
+    setAssocSearch("");
+  };
+
+  // Pesquisa de projetos: todas as palavras têm de aparecer no título, referência ou departamento
+  const assocJobs = useMemo(() => {
+    const termos = deferredAssocSearch.toLowerCase().split(/\s+/).filter(Boolean);
+    const r = !termos.length ? jobs : jobs.filter((j: any) => {
+      const txt = [j.title, j.reference, j.department].filter(Boolean).join(" ").toLowerCase();
+      return termos.every((t) => txt.includes(t));
+    });
+    return r.slice(0, 200);
+  }, [jobs, deferredAssocSearch]);
+
+  const associarProjeto = async () => {
+    if (!assocMov || !assocJobId) return;
+    const patch: Record<string, any> = { job_id: assocJobId, is_manutencao: false };
+    if (MOV_ESTADO_PROJETO_COLUNA) patch[MOV_ESTADO_PROJETO_COLUNA] = "projeto";
+    setSavingMovId(assocMov.id);
+    try {
+      await updateStockMovement(assocMov.id, patch);
+      fecharAssociar();
+    } catch {
+      // a notificação de erro já é mostrada pelo AppContext
+    } finally {
+      setSavingMovId(null);
+    }
+  };
+
+  const apagarMovimentoSemProjeto = async (m: any) => {
+    if (!confirm(`Apagar o movimento de ${m.quantidade ?? 0} × "${m.item_nome ?? "artigo"}" (${fmtDate(m.data)})?`)) return;
+    setSavingMovId(m.id);
+    try {
+      await deleteStockMovement(m.id);
+    } catch {
+      // a notificação de erro já é mostrada pelo AppContext
+    } finally {
+      setSavingMovId(null);
+    }
+  };
+
   // ==================== REFRESH ====================
   const handleRefresh = async () => {
     setRefreshing(true);
@@ -453,6 +576,15 @@ export function OthersPage() {
       ])
     );
 
+  const exportSemProjeto = () =>
+    downloadCsv(
+      `movimentos-sem-projeto-${new Date().toISOString().split("T")[0]}.csv`,
+      ["Data", "Artigo", "Quem", "Quantidade"],
+      semProjetoMovements.map((m: any) => [
+        fmtDate(m.data), m.item_nome ?? "", m.user_nome ?? "", m.quantidade ?? 0,
+      ])
+    );
+
   const isLoading = stockItems.length === 0 && !refreshing;
 
   // ==================== RENDER ====================
@@ -473,8 +605,12 @@ export function OthersPage() {
             <RefreshCw className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />
           </Button>
           <Button variant="outline" size="sm" className="h-8"
-            onClick={tab === "stock" ? exportStock : exportMovements}
-            disabled={tab === "stock" ? filteredStock.length === 0 : filteredMovements.length === 0}>
+            onClick={tab === "stock" ? exportStock : tab === "movimentos" ? exportMovements : exportSemProjeto}
+            disabled={
+              tab === "stock" ? filteredStock.length === 0
+                : tab === "movimentos" ? filteredMovements.length === 0
+                : semProjetoMovements.length === 0
+            }>
             <Download className="mr-1.5 h-3.5 w-3.5" />CSV
           </Button>
           <Button size="sm" className="h-8 bg-red-600 text-white hover:bg-red-700"
@@ -496,7 +632,7 @@ export function OthersPage() {
 
       {/* Tabs */}
       <div className="flex shrink-0 border-b border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950">
-        {(["stock", "movimentos"] as const).map((t) => (
+        {(["stock", "movimentos", "sem_projeto"] as const).map((t) => (
           <button key={t} onClick={() => setTab(t)}
             className={`flex items-center gap-2 border-b-2 px-5 py-2.5 text-sm font-medium transition-colors ${
               tab === t
@@ -504,10 +640,16 @@ export function OthersPage() {
                 : "border-transparent text-zinc-500 hover:text-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-200"
             }`}
           >
-            {t === "stock" ? <LayoutList className="h-4 w-4" /> : <History className="h-4 w-4" />}
-            {t === "stock" ? "Catálogo" : "Movimentos"}
-            <span className="ml-1 rounded-full bg-zinc-100 px-1.5 py-0.5 text-[10px] font-semibold text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">
-              {t === "stock" ? filteredStock.length.toLocaleString("pt-PT") : filteredMovements.length.toLocaleString("pt-PT")}
+            {t === "stock" ? <LayoutList className="h-4 w-4" /> : t === "movimentos" ? <History className="h-4 w-4" /> : <FolderX className="h-4 w-4" />}
+            {t === "stock" ? "Catálogo" : t === "movimentos" ? "Movimentos" : "Sem projeto"}
+            <span className={`ml-1 rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
+              t === "sem_projeto" && semProjetoTotal > 0
+                ? "bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-400"
+                : "bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400"
+            }`}>
+              {(t === "stock" ? filteredStock.length
+                : t === "movimentos" ? filteredMovements.length
+                : semProjetoMovements.length).toLocaleString("pt-PT")}
             </span>
           </button>
         ))}
@@ -558,6 +700,7 @@ export function OthersPage() {
               <Input className="h-7 pl-8 text-sm" placeholder="Artigo, utilizador..."
                 value={searchMov} onChange={(e) => setSearchMov(e.target.value)} />
             </div>
+            {tab === "movimentos" ? (
             <div className="flex gap-1">
               {(["todos", "levantamento", "devolucao"] as const).map((t) => (
                 <button key={t} onClick={() => setTipoMov(t)}
@@ -572,6 +715,11 @@ export function OthersPage() {
                 </button>
               ))}
             </div>
+            ) : (
+              <p className="text-xs text-zinc-500">
+                Levantamentos sem projeto ligado (ex.: "não sei o código" no keypad). Associa o projeto para os acertar.
+              </p>
+            )}
           </>
         )}
       </div>
@@ -802,7 +950,143 @@ export function OthersPage() {
             </div>
           </>
         )}
+        {tab === "sem_projeto" && (
+          <>
+            {/* Cabeçalho de colunas */}
+            <div className="flex shrink-0 border-b border-zinc-200 bg-zinc-50 text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
+              <div className="w-10 shrink-0 px-3 py-2 text-center">#</div>
+              <div className="w-24 shrink-0 cursor-pointer select-none px-3 py-2" onClick={() => toggleMovSort("data")}>
+                Data <SortIcon active={movSort.key === "data"} dir={movSort.dir} />
+              </div>
+              <div className="min-w-0 flex-1 cursor-pointer select-none px-3 py-2" onClick={() => toggleMovSort("item_nome")}>
+                Artigo <SortIcon active={movSort.key === "item_nome"} dir={movSort.dir} />
+              </div>
+              <div className="w-36 shrink-0 cursor-pointer select-none px-3 py-2" onClick={() => toggleMovSort("user_nome")}>
+                Responsável <SortIcon active={movSort.key === "user_nome"} dir={movSort.dir} />
+              </div>
+              <div className="w-20 shrink-0 cursor-pointer select-none px-3 py-2 text-right" onClick={() => toggleMovSort("quantidade")}>
+                Qtd. <SortIcon active={movSort.key === "quantidade"} dir={movSort.dir} />
+              </div>
+              {podeAcertarMov && <div className="w-48 shrink-0 px-3 py-2 text-right">Acertar</div>}
+            </div>
+
+            <div className="min-h-0 flex-1 overflow-y-auto">
+              {pagedSemProjeto.length === 0 ? (
+                <div className="flex h-40 flex-col items-center justify-center gap-2 text-zinc-400">
+                  <FolderX className="h-7 w-7 text-zinc-200 dark:text-zinc-700" />
+                  <span className="text-sm">
+                    {semProjetoTotal === 0
+                      ? "Não há movimentos por acertar."
+                      : "Nenhum movimento sem projeto com a pesquisa aplicada."}
+                  </span>
+                </div>
+              ) : (
+                pagedSemProjeto.map((m: any, idx: number) => {
+                  const saving = savingMovId === m.id;
+                  return (
+                    <div key={m.id}
+                      className="flex items-center border-b border-zinc-100 py-1.5 text-sm hover:bg-zinc-50 dark:border-zinc-800 dark:hover:bg-zinc-900">
+                      <div className="w-10 shrink-0 px-3 text-center text-[11px] text-zinc-300 dark:text-zinc-700">
+                        {(semProjPage - 1) * SEM_PROJETO_PAGE_SIZE + idx + 1}
+                      </div>
+                      <div className="w-24 shrink-0 px-3 text-xs text-zinc-500">{fmtDate(m.data)}</div>
+                      <div className="min-w-0 flex-1 truncate px-3 font-medium text-zinc-800 dark:text-zinc-100">
+                        {m.item_nome ?? <span className="italic font-normal text-zinc-400">Removido</span>}
+                      </div>
+                      <div className="w-36 shrink-0 truncate px-3 text-xs text-zinc-500">{m.user_nome ?? "—"}</div>
+                      <div className="w-20 shrink-0 px-3 text-right font-semibold text-zinc-800 dark:text-zinc-100">{m.quantidade ?? 0}</div>
+                      {podeAcertarMov && (
+                        <div className="flex w-48 shrink-0 items-center justify-end gap-1 px-3">
+                          <Button size="sm" className="h-7 bg-red-600 px-2 text-xs text-white hover:bg-red-700"
+                            disabled={saving}
+                            onClick={() => abrirAssociar(m)}>
+                            {saving ? <Loader2 className="mr-1 h-3 w-3 animate-spin" /> : <Link2 className="mr-1 h-3 w-3" />}
+                            Associar projeto
+                          </Button>
+                          <Button variant="ghost" size="icon" title="Apagar movimento"
+                            className="h-7 w-7 text-zinc-300 hover:bg-red-50 hover:text-red-600 dark:text-zinc-600 dark:hover:bg-red-950/30 dark:hover:text-red-400"
+                            disabled={saving}
+                            onClick={() => apagarMovimentoSemProjeto(m)}>
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            <Pagination page={semProjPage} total={semProjetoMovements.length} pageSize={SEM_PROJETO_PAGE_SIZE} onChange={setSemProjPage} />
+          </>
+        )}
       </div>
+
+      {/* Modal: Associar projeto a movimento sem projeto */}
+      <Dialog open={Boolean(assocMov)} onOpenChange={(o) => { if (!o) fecharAssociar(); }}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Associar projeto</DialogTitle>
+            <DialogDescription>Escolhe o projeto a que pertence este levantamento.</DialogDescription>
+          </DialogHeader>
+          {assocMov && (
+            <div className="space-y-3">
+              <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-700 dark:bg-zinc-800">
+                <p className="font-semibold text-zinc-800 dark:text-zinc-100">{assocMov.item_nome ?? "Artigo removido"}</p>
+                <p className="mt-0.5 text-xs text-zinc-500">
+                  {assocMov.quantidade ?? 0} un. · {fmtDate(assocMov.data)} · {assocMov.user_nome ?? "—"}
+                </p>
+              </div>
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-zinc-400" />
+                <Input autoFocus className="pl-8" placeholder="Pesquisar por nome, referência ou departamento..."
+                  value={assocSearch}
+                  onChange={(e) => setAssocSearch(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && assocJobs.length === 1) setAssocJobId(assocJobs[0].id);
+                  }} />
+              </div>
+              <div className="max-h-72 overflow-y-auto rounded-lg border border-zinc-200 dark:border-zinc-700">
+                {assocJobs.length === 0 ? (
+                  <div className="flex h-24 items-center justify-center text-sm text-zinc-400">Nenhum projeto encontrado.</div>
+                ) : (
+                  assocJobs.map((j: any) => {
+                    const sel = assocJobId === j.id;
+                    return (
+                      <button key={j.id} type="button" onClick={() => setAssocJobId(j.id)}
+                        className={`flex w-full items-center gap-2 border-b border-zinc-100 px-3 py-2 text-left text-sm last:border-b-0 dark:border-zinc-800 ${
+                          sel ? "bg-red-50 dark:bg-red-950/30" : "hover:bg-zinc-50 dark:hover:bg-zinc-900"
+                        }`}>
+                        <div className="min-w-0 flex-1">
+                          <p className={`truncate font-medium ${sel ? "text-red-700 dark:text-red-400" : "text-zinc-800 dark:text-zinc-100"}`}>{j.title}</p>
+                          {(j.reference || j.department) && (
+                            <p className="truncate text-[11px] text-zinc-400">
+                              {[j.reference, j.department].filter(Boolean).join(" · ")}
+                            </p>
+                          )}
+                        </div>
+                        {sel && <Check className="h-4 w-4 shrink-0 text-red-600" />}
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+              {jobs.length > assocJobs.length && assocJobs.length === 200 && (
+                <p className="text-[11px] text-zinc-400">A mostrar os primeiros 200. Escreve mais para afinar.</p>
+              )}
+              <div className="flex justify-end gap-2 border-t pt-3">
+                <Button type="button" variant="outline" onClick={fecharAssociar}>Cancelar</Button>
+                <Button type="button" className="bg-red-600 hover:bg-red-700"
+                  disabled={!assocJobId || savingMovId === assocMov.id}
+                  onClick={associarProjeto}>
+                  {savingMovId === assocMov.id && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
+                  Associar
+                </Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
 
       {/* Modal: Artigo */}
       <Dialog open={isItemModal} onOpenChange={(o) => { setIsItemModal(o); if (!o) resetItemForm(); }}>

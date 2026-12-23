@@ -68,6 +68,7 @@ interface AppContextType {
   deleteStockItem: (id: string) => Promise<void>;
   addStockMovement: (movement: any) => Promise<void>;
   deleteStockMovement: (id: string) => Promise<void>;
+  updateStockMovement: (id: string, patch: Record<string, any>) => Promise<void>;
 
   loadEquipmentSchedules: () => Promise<void>;
   addEquipmentSchedule: (data: any) => Promise<void>;
@@ -364,6 +365,29 @@ export function AppProvider({
         tipo: "erro",
         titulo: "Erro",
         mensagem: "Erro ao registar movimento.",
+      });
+      throw error;
+    }
+  };
+
+  // Altera um movimento sem recarregar todo o stock (só atualiza a linha no estado)
+  const updateStockMovement = async (id: string, patch: Record<string, any>) => {
+    try {
+      await stockAPI.updateMovement(id, patch);
+      setStockMovements((prev) =>
+        prev.map((m) => (m.id === id ? { ...m, ...patch } : m)),
+      );
+      addNotification({
+        tipo: "sucesso",
+        titulo: "Movimento",
+        mensagem: "Movimento atualizado.",
+      });
+    } catch (error) {
+      console.error("Erro ao atualizar movimento:", error);
+      addNotification({
+        tipo: "erro",
+        titulo: "Erro",
+        mensagem: "Erro ao atualizar movimento.",
       });
       throw error;
     }
@@ -1169,6 +1193,7 @@ export function AppProvider({
     deleteStockItem,
     addStockMovement,
     deleteStockMovement,
+    updateStockMovement,
 
     loadEquipmentSchedules,
     addEquipmentSchedule,
