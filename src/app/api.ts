@@ -923,6 +923,18 @@ export const stockAPI = {
     return data;
   },
 
+  // Atualiza campos de um movimento (ex.: associar projeto a um movimento "sem projeto")
+  updateMovement: async (id: string, patch: Record<string, any>) => {
+    const { data, error } = await supabase
+      .from("stock_movements")
+      .update(patch)
+      .eq("id", id)
+      .select()
+      .single();
+    if (error) throw error;
+    return data;
+  },
+
   deleteMovement: async (id: string) => {
     const { error } = await supabase
       .from("stock_movements")
