@@ -41,7 +41,7 @@ import {
   ChevronsRight,
   FolderX,
   Link2,
-  Wrench,
+  Check,
 } from "lucide-react";
 
 // ==================== TIPOS ====================
@@ -246,8 +246,12 @@ export function OthersPage() {
 
   // aba "sem projeto"
   const [semProjPage, setSemProjPage] = useState(1);
-  const [semProjJob, setSemProjJob] = useState<Record<string, string>>({});
   const [savingMovId, setSavingMovId] = useState<string | null>(null);
+  // modal de associar projeto
+  const [assocMov, setAssocMov] = useState<any | null>(null);
+  const [assocJobId, setAssocJobId] = useState("");
+  const [assocSearch, setAssocSearch] = useState("");
+  const deferredAssocSearch = useDeferredValue(assocSearch);
 
   // form artigo
   const [itemData, setItemData] = useState({
@@ -493,23 +497,48 @@ export function OthersPage() {
   };
 
   // ==================== ACERTAR MOVIMENTOS SEM PROJETO ====================
-  const acertarMovimento = async (m: any, destino: "projeto" | "manutencao") => {
-    const jobId = semProjJob[m.id] ?? "";
-    if (destino === "projeto" && !jobId) {
-      alert("Seleciona o projeto.");
-      return;
+  const abrirAssociar = (m: any) => {
+    setAssocMov(m);
+    setAssocJobId("");
+    setAssocSearch("");
+  };
+
+  const fecharAssociar = () => {
+    setAssocMov(null);
+    setAssocJobId("");
+    setAssocSearch("");
+  };
+
+  // Pesquisa de projetos: todas as palavras têm de aparecer no título, referência ou departamento
+  const assocJobs = useMemo(() => {
+    const termos = deferredAssocSearch.toLowerCase().split(/\s+/).filter(Boolean);
+    const r = !termos.length ? jobs : jobs.filter((j: any) => {
+      const txt = [j.title, j.reference, j.department].filter(Boolean).join(" ").toLowerCase();
+      return termos.every((t) => txt.includes(t));
+    });
+    return r.slice(0, 200);
+  }, [jobs, deferredAssocSearch]);
+
+  const associarProjeto = async () => {
+    if (!assocMov || !assocJobId) return;
+    const patch: Record<string, any> = { job_id: assocJobId, is_manutencao: false };
+    if (MOV_ESTADO_PROJETO_COLUNA) patch[MOV_ESTADO_PROJETO_COLUNA] = "projeto";
+    setSavingMovId(assocMov.id);
+    try {
+      await updateStockMovement(assocMov.id, patch);
+      fecharAssociar();
+    } catch {
+      // a notificação de erro já é mostrada pelo AppContext
+    } finally {
+      setSavingMovId(null);
     }
-    const patch: Record<string, any> =
-      destino === "projeto"
-        ? { job_id: jobId, is_manutencao: false }
-        : { job_id: null, is_manutencao: true };
-    if (MOV_ESTADO_PROJETO_COLUNA) {
-      patch[MOV_ESTADO_PROJETO_COLUNA] = destino === "projeto" ? "projeto" : "interno";
-    }
+  };
+
+  const apagarMovimentoSemProjeto = async (m: any) => {
+    if (!confirm(`Apagar o movimento de ${m.quantidade ?? 0} × "${m.item_nome ?? "artigo"}" (${fmtDate(m.data)})?`)) return;
     setSavingMovId(m.id);
     try {
-      await updateStockMovement(m.id, patch);
-      setSemProjJob(({ [m.id]: _, ...rest }) => rest);
+      await deleteStockMovement(m.id);
     } catch {
       // a notificação de erro já é mostrada pelo AppContext
     } finally {
@@ -938,7 +967,7 @@ export function OthersPage() {
               <div className="w-20 shrink-0 cursor-pointer select-none px-3 py-2 text-right" onClick={() => toggleMovSort("quantidade")}>
                 Qtd. <SortIcon active={movSort.key === "quantidade"} dir={movSort.dir} />
               </div>
-              {podeAcertarMov && <div className="w-[26rem] shrink-0 px-3 py-2">Acertar</div>}
+              {podeAcertarMov && <div className="w-48 shrink-0 px-3 py-2 text-right">Acertar</div>}
             </div>
 
             <div className="min-h-0 flex-1 overflow-y-auto">
@@ -967,27 +996,18 @@ export function OthersPage() {
                       <div className="w-36 shrink-0 truncate px-3 text-xs text-zinc-500">{m.user_nome ?? "—"}</div>
                       <div className="w-20 shrink-0 px-3 text-right font-semibold text-zinc-800 dark:text-zinc-100">{m.quantidade ?? 0}</div>
                       {podeAcertarMov && (
-                        <div className="flex w-[26rem] shrink-0 items-center gap-1.5 px-3">
-                          <select
-                            value={semProjJob[m.id] ?? ""}
-                            disabled={saving}
-                            onChange={(e) => setSemProjJob((s) => ({ ...s, [m.id]: e.target.value }))}
-                            className="h-7 min-w-0 flex-1 rounded-md border border-zinc-200 bg-white px-2 text-xs dark:border-zinc-700 dark:bg-zinc-900"
-                          >
-                            <option value="">Selecionar projeto...</option>
-                            {jobs.map((j: any) => <option key={j.id} value={j.id}>{j.title}</option>)}
-                          </select>
+                        <div className="flex w-48 shrink-0 items-center justify-end gap-1 px-3">
                           <Button size="sm" className="h-7 bg-red-600 px-2 text-xs text-white hover:bg-red-700"
-                            disabled={saving || !semProjJob[m.id]}
-                            onClick={() => acertarMovimento(m, "projeto")}>
-                            {saving ? <Loader2 className="h-3 w-3 animate-spin" /> : <Link2 className="mr-1 h-3 w-3" />}
-                            Associar
-                          </Button>
-                          <Button variant="outline" size="sm" className="h-7 px-2 text-xs"
                             disabled={saving}
-                            title="Marcar como manutenção (sem projeto)"
-                            onClick={() => acertarMovimento(m, "manutencao")}>
-                            <Wrench className="h-3 w-3" />
+                            onClick={() => abrirAssociar(m)}>
+                            {saving ? <Loader2 className="mr-1 h-3 w-3 animate-spin" /> : <Link2 className="mr-1 h-3 w-3" />}
+                            Associar projeto
+                          </Button>
+                          <Button variant="ghost" size="icon" title="Apagar movimento"
+                            className="h-7 w-7 text-zinc-300 hover:bg-red-50 hover:text-red-600 dark:text-zinc-600 dark:hover:bg-red-950/30 dark:hover:text-red-400"
+                            disabled={saving}
+                            onClick={() => apagarMovimentoSemProjeto(m)}>
+                            <Trash2 className="h-3.5 w-3.5" />
                           </Button>
                         </div>
                       )}
@@ -1001,6 +1021,72 @@ export function OthersPage() {
           </>
         )}
       </div>
+
+      {/* Modal: Associar projeto a movimento sem projeto */}
+      <Dialog open={Boolean(assocMov)} onOpenChange={(o) => { if (!o) fecharAssociar(); }}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Associar projeto</DialogTitle>
+            <DialogDescription>Escolhe o projeto a que pertence este levantamento.</DialogDescription>
+          </DialogHeader>
+          {assocMov && (
+            <div className="space-y-3">
+              <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-700 dark:bg-zinc-800">
+                <p className="font-semibold text-zinc-800 dark:text-zinc-100">{assocMov.item_nome ?? "Artigo removido"}</p>
+                <p className="mt-0.5 text-xs text-zinc-500">
+                  {assocMov.quantidade ?? 0} un. · {fmtDate(assocMov.data)} · {assocMov.user_nome ?? "—"}
+                </p>
+              </div>
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-zinc-400" />
+                <Input autoFocus className="pl-8" placeholder="Pesquisar por nome, referência ou departamento..."
+                  value={assocSearch}
+                  onChange={(e) => setAssocSearch(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && assocJobs.length === 1) setAssocJobId(assocJobs[0].id);
+                  }} />
+              </div>
+              <div className="max-h-72 overflow-y-auto rounded-lg border border-zinc-200 dark:border-zinc-700">
+                {assocJobs.length === 0 ? (
+                  <div className="flex h-24 items-center justify-center text-sm text-zinc-400">Nenhum projeto encontrado.</div>
+                ) : (
+                  assocJobs.map((j: any) => {
+                    const sel = assocJobId === j.id;
+                    return (
+                      <button key={j.id} type="button" onClick={() => setAssocJobId(j.id)}
+                        className={`flex w-full items-center gap-2 border-b border-zinc-100 px-3 py-2 text-left text-sm last:border-b-0 dark:border-zinc-800 ${
+                          sel ? "bg-red-50 dark:bg-red-950/30" : "hover:bg-zinc-50 dark:hover:bg-zinc-900"
+                        }`}>
+                        <div className="min-w-0 flex-1">
+                          <p className={`truncate font-medium ${sel ? "text-red-700 dark:text-red-400" : "text-zinc-800 dark:text-zinc-100"}`}>{j.title}</p>
+                          {(j.reference || j.department) && (
+                            <p className="truncate text-[11px] text-zinc-400">
+                              {[j.reference, j.department].filter(Boolean).join(" · ")}
+                            </p>
+                          )}
+                        </div>
+                        {sel && <Check className="h-4 w-4 shrink-0 text-red-600" />}
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+              {jobs.length > assocJobs.length && assocJobs.length === 200 && (
+                <p className="text-[11px] text-zinc-400">A mostrar os primeiros 200. Escreve mais para afinar.</p>
+              )}
+              <div className="flex justify-end gap-2 border-t pt-3">
+                <Button type="button" variant="outline" onClick={fecharAssociar}>Cancelar</Button>
+                <Button type="button" className="bg-red-600 hover:bg-red-700"
+                  disabled={!assocJobId || savingMovId === assocMov.id}
+                  onClick={associarProjeto}>
+                  {savingMovId === assocMov.id && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
+                  Associar
+                </Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
 
       {/* Modal: Artigo */}
       <Dialog open={isItemModal} onOpenChange={(o) => { setIsItemModal(o); if (!o) resetItemForm(); }}>
